@@ -1,51 +1,58 @@
 # Sigha
 
-**Debug Salesforce formulas in your browser — nothing leaves the page.**
+**Debug Salesforce formulas in your browser. Nothing leaves the page.**
 
 **[sigha.app](https://sigha.app)**
 
 _Sigha_ (صيغة) is Arabic for "formula."
 
-Paste or write a Salesforce formula and get instant, editor-grade feedback:
+Paste or write a Salesforce formula to get:
 
-- **Syntax & error highlighting** with full error recovery — broken formulas still
-  parse, and every diagnostic is positioned exactly where the problem is.
-- **Simulation** — the tool detects your field references, lets you supply values
-  and types, and computes the result, including the org-level "treat blank fields
-  as zeroes / as blanks" toggle.
-- **Boolean simplification** with a step-by-step log of every rewrite, correct
-  under Salesforce's blank semantics (which are _not_ classical boolean algebra).
-- **Formatting** that is idempotent, semantics-preserving, and never destroys
-  your `/* comments */`.
-- **Linting** for style and robustness pitfalls.
-- **Shareable permalinks** — formula and inputs compressed into the URL hash.
+- **Syntax and error highlighting** with error recovery: a broken formula
+  still parses, and each problem is marked where it occurs.
+- **Simulation.** Sigha finds the fields your formula references, lets you
+  enter values and types for them, and computes the result. A toggle switches
+  between the org settings "treat blank fields as zeroes" and "treat blank
+  fields as blanks."
+- **Boolean simplification**, with a log of each rewrite step. Every rewrite
+  holds under Salesforce's blank semantics, which are _not_ classical boolean
+  algebra.
+- **Formatting** that never changes what the formula does and keeps your
+  `/* comments */`. Formatting a formatted formula changes nothing.
+- **Linting** for style problems and fragile constructs.
+- **Shareable permalinks**, which compress the formula and its inputs into
+  the URL hash.
 
 ## Accuracy first
 
-A wrong simulated answer is worse than no answer. The evaluator either returns a
-result it can defend or refuses with an explicit `unsupported` error — it never
-guesses. Semantics are verified two ways: against Salesforce's own open-source
-[formula-engine](https://github.com/salesforce/formula-engine) used as an
-oracle — **100%** of 6,312 comparable corpus cases pass — and against a real
-Salesforce org, where **100%** of 664 comparable org-verified rows pass. Both
-suites are protected in CI by baselines locked at 100%: a future failing row
-must be triaged, never absorbed. See [CONFORMANCE.md](docs/CONFORMANCE.md) for how
-the oracle pipeline works and [VERIFICATION.md](docs/VERIFICATION.md) for every
-behavior's verification status.
+A wrong simulated answer is worse than none. When a formula uses something
+the evaluator can't simulate faithfully, it stops with an explicit
+`unsupported` error instead of guessing.
 
-Numeric math uses [decimal.js](https://github.com/MikeMcl/decimal.js), mirroring
-Salesforce's decimal model — `0.1 + 0.2` equals `0.3`, and `ROUND(2.5)` is `3`.
+Behavior is checked two ways. Salesforce's own open-source
+[formula-engine](https://github.com/salesforce/formula-engine) serves as an
+oracle, and **100%** of 6,312 comparable corpus cases pass against it. A real
+Salesforce org is the second check, and **100%** of 664 comparable
+org-verified rows pass. CI locks both suites at 100%, so any future failing
+row has to be investigated and resolved rather than accepted into the
+baseline. See [CONFORMANCE.md](docs/CONFORMANCE.md) for how the oracle
+pipeline works and [VERIFICATION.md](docs/VERIFICATION.md) for the
+verification status of each behavior.
+
+Numeric math uses [decimal.js](https://github.com/MikeMcl/decimal.js) to match
+Salesforce's decimal model: `0.1 + 0.2` equals `0.3`, and `ROUND(2.5)` is `3`.
 
 ## Privacy
 
-There is no server and no backend — parsing, analysis, and simulation all run in
-this tab. Formula text leaves the editor only when you explicitly click "Copy
-link", and then only into the URL hash. No analytics events contain formula text.
+Sigha has no server. Parsing, analysis, and simulation all run in your
+browser tab. Formula text leaves the editor only when you click "Copy link",
+and then only into the URL hash. No analytics events contain formula text.
 
 ## Development
 
-Requires [pnpm](https://pnpm.io) and a recent Node (a Nix flake with the full
-dev environment is included — `direnv allow`, or `nix develop`).
+Requires [pnpm](https://pnpm.io) and a recent Node. The repo also includes a
+Nix flake with the full dev environment; enter it with `direnv allow` or
+`nix develop`.
 
 ```
 pnpm install
@@ -55,13 +62,14 @@ pnpm test:browser # browser smoke tests (Playwright)
 pnpm build        # static production build
 ```
 
-The build is fully static and deployable to any static host.
+`pnpm build` produces static files that any static host can serve.
 
 ## Architecture
 
-One typed AST and one declarative function registry feed every feature —
-highlighting, diagnostics, autocomplete, hover, evaluation, simplification,
-formatting, linting. Layers depend strictly downward:
+Every feature (highlighting, diagnostics, autocomplete, hover, evaluation,
+simplification, formatting, linting) works from the same typed AST and the
+same declarative function registry. Each layer imports only from the layers
+below it:
 
 ```
 ui/            React + CodeMirror 6
@@ -73,15 +81,15 @@ syntax/        lexer, parser (recursive descent + Pratt), AST
 i18n/, theme/  strings and branding (leaf modules)
 ```
 
-[DESIGN.md](DESIGN.md) is the full design document; [CONTRIBUTING.md](CONTRIBUTING.md)
-covers the ground rules for changes.
+[DESIGN.md](docs/DESIGN.md) is the full design document, and
+[CONTRIBUTING.md](CONTRIBUTING.md) covers the ground rules for changes.
 
 ## License
 
 [MIT](LICENSE). Portions are derived from
-[formulon](https://github.com/leifg/formulon) (MIT) and test data from
+[formulon](https://github.com/leifg/formulon) (MIT), and test data comes from
 [salesforce/formula-engine](https://github.com/salesforce/formula-engine)
-(BSD-3-Clause) — see [NOTICE](NOTICE).
+(BSD-3-Clause). See [NOTICE](NOTICE).
 
 Salesforce is a trademark of Salesforce, Inc. This project is an independent
 open-source tool and is not affiliated with, endorsed by, or sponsored by

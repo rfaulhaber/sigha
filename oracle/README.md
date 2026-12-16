@@ -1,9 +1,10 @@
 # oracle/ — JVM conformance oracle harness (WS3)
 
-Evaluates formulas through **Salesforce's own** `formula-engine` (BSD-3) to derive
-verified behavior — the source of truth for raising the conformance number
-without guessing (CONFORMANCE.md, VERIFICATION.md). This is a dev/offline tool;
-it is not part of the app build, and the shipped product never depends on a JVM.
+Evaluates formulas through **Salesforce's own** `formula-engine` (BSD-3) to
+establish how it behaves. Its results are the evidence that lets the
+conformance number rise without guessing (see CONFORMANCE.md and
+VERIFICATION.md). This is an offline development tool: it is not part of the
+app build, and the shipped app never depends on a JVM.
 
 Requires a JDK + Maven. Use the Nix devShell:
 
@@ -57,8 +58,9 @@ TYPE <TAB> FORMULA
 TYPE <TAB> BLANKMODE <TAB> FORMULA <TAB> FIELDS
 ```
 
-- `BLANKMODE` is `zero` or `blank` — the org "treat blank fields as zeroes"
-  toggle, threaded to `FormulaProperties.setTreatNullNumberAsZero`.
+- `BLANKMODE` is `zero` or `blank`, matching the org's "treat blank fields
+  as zeroes" setting. It is passed to
+  `FormulaProperties.setTreatNullNumberAsZero`.
 - `FIELDS` is `name:TYPE=value` pairs joined by `;` (may be empty). An empty
   value (`name:TYPE=`) leaves the field blank/null; an optional scale is written
   `name:TYPE:SCALE=value`. Numbers parse as `BigDecimal`, booleans as
@@ -73,7 +75,7 @@ DOUBLE	zero	FLOOR((customnumber1__c/customnumber2__c)*customnumber2__c)	customnu
 Field-valued evaluation uses `MapFormulaContext` with a typed `MapEntity`. The
 default engine factory does not register field references, so the harness
 installs the same command set the engine's own tests use
-(`FieldReferenceCommandInfo` + the SFDC function set); without this any field
+(`FieldReferenceCommandInfo` + the SFDC function set). Without it, any field
 reference throws, and the open-source engine's placeholder i18n grammar then
 crashes while building the error message.
 
@@ -83,18 +85,26 @@ findings.
 ## fuzz/ — WS4 differential fuzzer
 
 `fuzz/` generates random, type-directed **constant expressions** from our own
-grammar surface (literals, every operator, and the arithmetic/text/logic
-functions both engines implement), evaluates each one under both blank modes
-with our evaluator _and_ this harness, and diffs the two. Comparison is
-delegated to `src/engine/conformance.ts` (`runRow`), so the fuzzer cannot invent
-a friendlier notion of "equal", and every difference is triaged into (a)
-suspected our-bug, (b) suspected OSS-vs-product divergence — an **org-probe
-candidate**, never a corpus row, because the org outranks this oracle — or (c) a
-divergence VERIFICATION.md already records the org overruling. Runs are
-deterministic in the seed; the JVM leg is one batched process, so 5,000 probes
-take a few seconds. It never writes to `corpus/`. Run it from the repo root
-(node lives in the default dev shell, `java` in `.#oracle` — pass `--java` or
-`$FUZZ_JAVA` when they are not in the same shell):
+grammar: literals, every operator, and the
+arithmetic/text/logic functions both engines implement. It evaluates each one
+under both blank modes with our evaluator _and_ this harness, and diffs the
+results. Comparison goes through `src/engine/conformance.ts` (`runRow`), so
+the fuzzer can't use a looser definition of "equal" than the conformance
+suite does. Each difference is triaged into one of four groups:
+
+- (a) a suspected bug in our evaluator;
+- (b) a suspected divergence between the open-source engine and the product.
+  This is an **org-probe candidate** and never a corpus row, because the org
+  outranks this oracle;
+- (c) a divergence where VERIFICATION.md already records the org overruling
+  the oracle;
+- (d) inconclusive, when the oracle channel could not report.
+
+A given seed always produces the same run. The JVM side runs as one batched
+process, so 5,000 probes take a few seconds. The fuzzer never writes to
+`corpus/`. Run it from the repo root. Node lives in the default dev shell and
+`java` in `.#oracle`, so pass `--java` or set `$FUZZ_JAVA` when they are not
+in the same shell:
 
 ```
 node oracle/fuzz/run.mjs --seed 1 --count 2500 --out /tmp/ws4-report.md
@@ -109,9 +119,16 @@ transcripts, so it runs in the ordinary `vitest` pass; typecheck the fuzzer with
 ## Scope
 
 Rules verified through this harness (see VERIFICATION.md):
-Number arithmetic computes internally at **39 significant figures, HALF_UP**
-(`BigDecimalHelper.MC_PRECISION_INTERNAL`) and materializes results at a **scale
-of 32 decimal places, HALF_UP**; `^` rejecting non-integer exponents; `SQRT` at
-double precision; `MOD(x,0)` erroring; `ROUND` with negative digits; Percent
-÷100 / ×100; and case-sensitive text `=`. Field-valued + blank-mode probes
-derive blank-propagation behavior directly.
+
+- Number arithmetic computes internally at **39 significant figures,
+  HALF_UP** (`BigDecimalHelper.MC_PRECISION_INTERNAL`) and materializes
+  results at a **scale of 32 decimal places, HALF_UP**.
+- `^` rejects non-integer exponents.
+- `SQRT` computes at double precision.
+- `MOD(x,0)` is an error.
+- `ROUND` with negative digits.
+- Percent ÷100 / ×100.
+- Text `=` is case-sensitive.
+
+Field-valued probes with a blank mode show blank-propagation behavior
+directly.

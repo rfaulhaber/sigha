@@ -1,12 +1,12 @@
 # Contributing
 
-Thanks for your interest! This project has a small surface but strict ground
-rules, because its entire value is accuracy.
+Thanks for your interest! The codebase is small, but its ground rules are
+strict, because the tool is only useful if it is accurate.
 
 ## Setup
 
 ```
-direnv allow   # or: nix develop — provides Node, pnpm, prettier
+direnv allow   # or: nix develop (provides Node, pnpm, prettier)
 pnpm install
 ```
 
@@ -28,37 +28,40 @@ Entering the shell installs pre-commit hooks that run the repo-pinned prettier a
 
 ## Ground rules
 
-Read [CLAUDE.md](CLAUDE.md) (the project rulebook) and [DESIGN.md](DESIGN.md)
-before substantial changes. The short version:
+Read [CLAUDE.md](CLAUDE.md) (the project rulebook) and
+[DESIGN.md](docs/DESIGN.md) before making substantial changes. In brief:
 
-1. **Never guess Salesforce semantics.** Every behavioral claim (blank handling,
-   rounding, case sensitivity, date edge cases) must be backed by the golden
-   corpus, the formula-engine oracle, or an org-verified probe — see
-   [CONFORMANCE.md](CONFORMANCE.md) and [VERIFICATION.md](VERIFICATION.md).
-   Anything unverifiable must refuse to simulate rather than approximate.
+1. **Never guess Salesforce semantics.** Every behavioral claim (blank
+   handling, rounding, case sensitivity, date edge cases) must be backed by
+   the golden corpus, the formula-engine oracle, or an org-verified probe.
+   See [CONFORMANCE.md](docs/CONFORMANCE.md) and
+   [VERIFICATION.md](docs/VERIFICATION.md). Anything that can't be verified
+   must refuse to simulate rather than approximate.
 2. **The conformance number only moves up.** `src/engine/conformance.test.ts`
-   locks a baseline; a PR that lowers the pass rate will fail CI.
-3. **No IEEE floats in the evaluator** — all numeric math goes through
+   locks a baseline, and a PR that lowers the pass rate fails CI.
+3. **No IEEE floats in the evaluator.** All numeric math goes through
    `decimal.js`.
-4. **Layering is strict.** Lower layers (`syntax/` → `registry/` → `engine/` →
-   `analysis/` → `features/` → `ui/`) never import upward, and `ui/` contains no
-   Salesforce semantics.
+4. **Layering is strict.** Lower layers never import from higher ones. From
+   lowest to highest: `syntax/`, `registry/`, `engine/`, `analysis/`,
+   `features/`, `ui/`. `ui/` contains no Salesforce semantics.
 5. **Comments in formulas are user data.** The parser preserves them and the
    formatter must reattach them; tests enforce this.
-6. **User-facing strings live in `i18n/`** — see `src/i18n/README.md` before
+6. **User-facing strings live in `i18n/`.** Read `src/i18n/README.md` before
    adding copy or a locale.
 
 ## Common changes
 
-- **Adding a function:** add a data entry in `src/registry/functions.ts`, an
-  implementation in `src/engine/builtins.ts` (only if its semantics are
-  corpus-verified — otherwise mark it `simulatable: false`), and golden tests.
-  A consistency test enforces that the registry and engine agree.
-- **Adding a formula context:** data change in `src/registry/contexts.ts`.
-- **Semantics fixes:** corpus row first, then the code change that makes it pass.
+- **Adding a function:** add a data entry in `src/registry/functions.ts` and
+  golden tests. Add an implementation in `src/engine/builtins.ts` only if its
+  semantics are corpus-verified; otherwise mark the entry
+  `simulatable: false`. A consistency test checks that the registry and the
+  engine agree.
+- **Adding a formula context:** a data change in `src/registry/contexts.ts`.
+- **Fixing semantics:** add the corpus row first, then make the code change
+  that makes it pass.
 
 ## Before opening a PR
 
 Run `pnpm typecheck && pnpm lint && pnpm test` and
-`pnpm format`. Keep PRs focused; note any VERIFICATION.md entries your change
-touches.
+`pnpm format`. Keep PRs focused, and mention any VERIFICATION.md entries your
+change touches.

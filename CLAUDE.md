@@ -5,7 +5,7 @@ syntax/error highlighting, simulation with user-supplied field values, boolean s
 formatting, and linting.
 **No server. No backend. Ever.** Everything runs in the browser.
 
-Read `DESIGN.md` before writing code. It is the authoritative spec; this file is the set of
+Read `docs/DESIGN.md` before writing code. It is the authoritative spec; this file is the set of
 rules you must not break while implementing it.
 
 ## Hard rules (non-negotiable)

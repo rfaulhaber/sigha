@@ -40,6 +40,13 @@ export interface DiffInput {
    * then the known `^` precision divergence, amplified (e.g. by MOD).
    */
   readonly agreesWithOraclePower?: boolean;
+  /**
+   * The same substitution for every `^`, positive exponents included. When
+   * only this one reproduces the oracle, the disagreement turns on whether
+   * the product constant-folds a base computed from literals, which no org
+   * probe has settled.
+   */
+  readonly agreesWithOracleFoldedPower?: boolean;
 }
 
 export interface Verdict {
@@ -217,6 +224,12 @@ const RULES: readonly Rule[] = [
     rationale:
       "With the OSS engine's 18-significant-digit value spliced in for each negative-exponent `^`, our evaluator reproduces the oracle exactly. The only difference is the `^` precision, where the org carries scale 42 (org-verified, VERIFICATION.md `^` entry), amplified past the 15-digit fold signature by the surrounding arithmetic (typically MOD, which multiplies the divisor's last-digit rounding by the integer quotient). Org wins.",
     match: (d) => d.agreesWithOraclePower === true,
+  },
+  {
+    bucket: "org-probe-candidate",
+    rationale:
+      "Our evaluator reproduces the oracle exactly only once the OSS engine's 18-significant-digit value is spliced in for a positive-exponent `^` as well: the OSS engine folds a base computed from literals (`(1/3) ^ 3`) to 18 digits, while we fold only bare literals and take the runtime path. Surrounding arithmetic (typically MOD, which multiplies the divisor's last-digit rounding by the integer quotient) amplified the gap past the 15-digit fold signature. Where the product's fold boundary sits is unverified (VERIFICATION.md open questions, fold boundary) — org probe, not an evaluator change.",
+    match: (d) => d.agreesWithOracleFoldedPower === true,
   },
   {
     bucket: "org-probe-candidate",

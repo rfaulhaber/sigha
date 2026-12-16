@@ -153,7 +153,8 @@ export function diffProbes(
           oracle: oracle.expected,
           ours,
           agreesAtOraclePrecision: reproducesAtOraclePrecision(row),
-          agreesWithOraclePower: reproducesWithOraclePower(row),
+          agreesWithOraclePower: reproducesWithOraclePowers(row, "negative"),
+          agreesWithOracleFoldedPower: reproducesWithOraclePowers(row, "every"),
         });
         byBucket[verdict.bucket] += 1;
         discrepancies.push({
@@ -223,21 +224,36 @@ function reproducesAtOraclePrecision(row: CorpusRow): boolean {
  * reproduction proves everything around the `^` agrees with the oracle, and
  * the only difference is the already-overruled `^` precision. Any failure to
  * rewrite or reproduce returns false and leaves the finding where it was.
+ *
+ * A positive exponent over a base computed from literals (`(1/3) ^ 3`) is
+ * amplified the same way, but there the precision gap is not settled: the
+ * OSS engine folds the whole constant to 18 digits while our model folds
+ * only bare literals and otherwise takes the runtime path, and where the
+ * product's fold boundary sits is unprobed (VERIFICATION.md open questions).
+ * The `"every"` scope splices those too, so a row that only it reproduces is
+ * a fold-boundary question rather than a known divergence.
  */
 const ORACLE_POW_SIG_DIGITS = 18;
 
-function reproducesWithOraclePower(row: CorpusRow): boolean {
-  const rewritten = withOracleNegativePowers(row.formula, row.blankMode);
+/** Which `^` nodes take the oracle's 18-digit value. */
+export type PowerScope = "negative" | "every";
+
+function reproducesWithOraclePowers(
+  row: CorpusRow,
+  scope: PowerScope,
+): boolean {
+  const rewritten = withOraclePowers(row.formula, row.blankMode, scope);
   return (
     rewritten !== null &&
     safeRunRow({ ...row, formula: rewritten }).status === "pass"
   );
 }
 
-/** `formula` with each negative-exponent `^` replaced by its OSS value, or null. */
-export function withOracleNegativePowers(
+/** `formula` with each in-scope `^` replaced by its OSS value, or null. */
+export function withOraclePowers(
   formula: string,
   blankMode: CorpusRow["blankMode"],
+  scope: PowerScope,
 ): string | null {
   let ast: Expr;
   try {
@@ -277,7 +293,7 @@ export function withOracleNegativePowers(
       return;
     }
     const exponent = evalNumber(node.right);
-    if (exponent === null || !exponent.isNegative()) {
+    if (exponent === null || (scope === "negative" && !exponent.isNegative())) {
       return;
     }
     const value = evalNumber(node);

@@ -7,7 +7,7 @@ import {
   renderProbeFile,
   type Probe,
 } from "./probes.ts";
-import { diffProbes, withOracleNegativePowers } from "./differential.ts";
+import { diffProbes, withOraclePowers } from "./differential.ts";
 import { triage } from "./triage.ts";
 import { Decimal } from "../../src/engine/index.ts";
 
@@ -209,6 +209,32 @@ describe("triage", () => {
     expect(triage({ ...d, agreesWithOraclePower: true }).bucket).toBe(
       "known-divergence",
     );
+    // The every-`^` splice also reproduces whatever the negative-only one does;
+    // the settled divergence must win over the open fold-boundary question.
+    expect(
+      triage({
+        ...d,
+        agreesWithOraclePower: true,
+        agreesWithOracleFoldedPower: true,
+      }).bucket,
+    ).toBe("known-divergence");
+    expect(triage(d).bucket).toBe("our-bug");
+  });
+
+  it("sends a positive-exponent `^` over a computed base, amplified by MOD, to an org probe when the oracle's power value reproduces it", () => {
+    // Seed-22 weekly finding: the OSS engine returns (1/3)^3 at 18 digits,
+    // just under 1/27, so MOD(1, d) leaves 1e-18; our runtime path carries
+    // the divisor far enough that the remainder materializes to 0. Whether
+    // the product folds a computed base is unprobed, so this is a question.
+    const d = {
+      ...base,
+      formula: "MOD(ROUND(CEILING(0.1), 5), ((1 / 3)) ^ 3)",
+      oracle: "1.0E-18",
+      ours: "0",
+    };
+    expect(triage({ ...d, agreesWithOracleFoldedPower: true }).bucket).toBe(
+      "org-probe-candidate",
+    );
     expect(triage(d).bucket).toBe("our-bug");
   });
 
@@ -362,14 +388,37 @@ describe("diffProbes against a mocked oracle", () => {
     ]);
   });
 
-  it("splices only outermost negative-exponent `^` nodes", () => {
-    expect(withOracleNegativePowers("MOD(98, 3 ^ -2)", "zero")).toBe(
+  it("re-evaluates a disagreement with the oracle's 18-digit value for every `^` before triage", () => {
+    // Seed 22: only splicing the positive-exponent `^` over the computed base
+    // (1/3) reproduces the oracle, so the row is a fold-boundary question,
+    // not the settled negative-exponent divergence.
+    const formula = "MOD(ROUND(CEILING(0.1), 5), ((1 / 3)) ^ 3)";
+    const amplified: readonly Probe[] = [
+      { formula, type: "Number", blankMode: "zero" },
+      { formula, type: "Number", blankMode: "blank" },
+    ];
+    const line = `DOUBLE\t${formula}\tBigDecimal\t1.0E-18`;
+    const diff = diffProbes(amplified, parseOracleOutput(`${line}\n${line}`));
+    expect(diff.summary.differ).toBe(2);
+    expect(diff.discrepancies.map((d) => d.verdict.bucket)).toEqual([
+      "org-probe-candidate",
+      "org-probe-candidate",
+    ]);
+  });
+
+  it("splices only outermost `^` nodes in scope", () => {
+    expect(withOraclePowers("MOD(98, 3 ^ -2)", "zero", "negative")).toBe(
       "MOD(98, (0.111111111111111111))",
     );
-    // A positive exponent is the fold path the 15-digit rule already covers.
-    expect(withOracleNegativePowers("MOD(98, 3 ^ 2)", "zero")).toBeNull();
-    expect(withOracleNegativePowers("(2 ^ -1) ^ -2 + 1", "zero")).toBe(
+    expect(withOraclePowers("MOD(98, 3 ^ 2)", "zero", "negative")).toBeNull();
+    expect(withOraclePowers("(2 ^ -1) ^ -2 + 1", "zero", "negative")).toBe(
       "(4) + 1",
+    );
+    expect(withOraclePowers("MOD(1, ((1 / 3)) ^ 3)", "zero", "every")).toBe(
+      "MOD(1, (0.037037037037037037))",
+    );
+    expect(withOraclePowers("(2 ^ 3) ^ -1 + 3 ^ 2", "zero", "every")).toBe(
+      "(0.125) + (9)",
     );
   });
 

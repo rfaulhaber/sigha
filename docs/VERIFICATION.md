@@ -766,7 +766,13 @@ called settled:
   against our product-render 2 (`".1"`). Seed 6 added the comparison-consumer
   shape: `TEXT(MOD(0.5, 2.5)) < TEXT(FIND("0", " "))` is true for our `".5"`
   but false for the oracle's folded `"0.5"` under the string ordering both
-  engines share. Indirect org evidence favors our
+  engines share. Seed 22 added the MOD-amplified shape:
+  `MOD(ROUND(CEILING(0.1), 5), ((1 / 3)) ^ 3)` is 0 for us but `1.0E-18`
+  from the oracle, whose 18-digit `(1/3)^3` sits just under 1/27. As for
+  the negative-exponent gap (`^` entry above), the differential splices the
+  oracle's 18-digit value in and re-runs our evaluator, here for every `^`;
+  a row only that wider splice reproduces is routed to org-probe-candidate.
+  Indirect org evidence favors our
   narrow model — org-verified `TEXT(4/3)` renders at the 39-digit runtime
   budget, not 18-sig folded — but the boundary itself is unprobed. Probes
   staged: `semantics:pow_fold_boundary_arith`,

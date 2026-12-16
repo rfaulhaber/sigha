@@ -22,18 +22,17 @@ org-verified test  >  formula-engine oracle  >  formulon
 - **[formulon](https://github.com/leifg/formulon)** (MIT) is a pre-existing
   open-source JavaScript implementation of the Salesforce formula language.
   Our evaluator's function implementations and seed tests were ported from it
-  (DESIGN §4), which is why it appears throughout these docs — it is the
-  baseline we ported from and diverge from deliberately. As a community
-  reimplementation rather than Salesforce code, it ranks lowest.
+  (DESIGN §4), which is why it appears throughout these docs as the baseline we
+  ported from and diverge from deliberately. As a community reimplementation
+  rather than Salesforce code, it ranks lowest.
 
-**Caveat that shapes everything:** the open-source engine may not be identical
-to the production product. It implements functions no shipping context accepts
-(`IFERROR`, `IN`, `SUBSTR`, `CONCATENATE` — see VERIFICATION.md), and its
-`MOD(x, 0)` errors where the product returns `x`. So where the OSS engine
-disagrees with observed product behavior, an **org-verified** test is the
-tiebreaker — the OSS engine is authoritative _for its own behavior_, and a
-very strong signal for the product, but not a substitute for org verification
-on contested points.
+**Caveat:** the open-source engine may not be identical to the production
+product. It implements functions no shipping context accepts (`IFERROR`, `IN`,
+`SUBSTR`, `CONCATENATE`; see VERIFICATION.md), and its `MOD(x, 0)` errors where
+the product returns `x`. So where the OSS engine disagrees with observed
+product behavior, an **org-verified** test is the tiebreaker. The OSS engine is
+authoritative _for its own behavior_ and a very strong signal for the product,
+but not a substitute for org verification on contested points.
 
 ## Two independent uses of the oracle
 
@@ -50,27 +49,27 @@ The grammar is plain files we can read:
   keywords, comment syntax.
 
 Reading these settled our grammar/precedence/identifier/comment questions
-directly, with the grammar as citation — no runtime needed. The facts it
-settled are tabulated under "Grammar findings" below.
+directly, with the grammar as citation and without needing a runtime. The facts
+it settled are tabulated under "Grammar findings" below.
 
 ### Use 2 — Engine as an output oracle (JVM; offline corpus generation)
 
 For evaluator conformance:
 
 - Construct: `FormulaFactory.create(context, source, properties)`.
-- Evaluate: `Formula.evaluate(FormulaRuntimeContext)` — the **Java direct-eval
+- Evaluate: `Formula.evaluate(FormulaRuntimeContext)`, the **Java direct-eval
   path**, which is the faithful oracle.
 - Blank mode: `FormulaProperties.setTreatNullNumberAsZero(boolean)` models the
   org-level "treat blanks as zeroes" toggle DESIGN requires.
-- Div-by-zero: the Java path throws `ArithmeticException` (→ our `#Error!`). The
-  `toJavascript()` path instead returns `null` for `1/0`, so **do not use the
-  generated-JS path as the div-by-zero oracle** — it would teach the evaluator a
-  wrong answer. Use Java eval.
+- Div-by-zero: the Java path throws `ArithmeticException`, which maps to our
+  `#Error!`. The `toJavascript()` path instead returns `null` for `1/0`.
+  **Do not use the generated-JS path as the div-by-zero oracle**: it would teach
+  the evaluator a wrong answer. Use Java eval.
 
-## Architecture: the corpus is the firewall
+## Offline oracle and committed corpus
 
 The JVM oracle **never** runs in our app or in the fast CI loop. It runs _offline_
-(a dev step / periodic job) and its **output** — committed `corpus/*.json` —
+(a dev step / periodic job), and its **output**, the committed `corpus/*.json`,
 is what our TypeScript tests consume:
 
 ```
@@ -82,19 +81,19 @@ This keeps the shipped product pure client-side and the main test loop
 JVM-free, and makes the corpus the durable, language-agnostic asset DESIGN §10
 describes. Every corpus row carries provenance and a trust tier.
 
-## What "beat for beat" means (the comparison surface)
+## Comparison scope
 
 - **Parser:** _accept/reject parity_ + _semantic equivalence via evaluation_. A
   precedence or associativity bug shows up as a wrong evaluated value, so the
   corpus validates the parse tree indirectly and decisively.
-- **Not** error message / position parity. Our error **recovery** is a deliberate
-  superset: where the OSS parser stops at the first error, we produce a partial
-  AST and multiple positioned diagnostics. That divergence is expected
-  and allowlisted, never a conformance failure.
+- **Not compared:** error message and position parity. Our error **recovery** is
+  a deliberate superset: where the OSS parser stops at the first error, we
+  produce a partial AST and multiple positioned diagnostics. That divergence is
+  expected and allowlisted, never a conformance failure.
 - **Evaluator:** exact decimal value equality and typed-error equality
-  (div-by-zero → `#Error!`), under **both** blank modes.
-- **Trivia:** we preserve comments (the OSS lexer `-> skip`s them). Superset, not
-  a failure.
+  (div-by-zero maps to `#Error!`), under **both** blank modes.
+- **Trivia:** we preserve comments (the OSS lexer `-> skip`s them). That is a
+  superset and not a failure.
 
 ### Intentional divergences (allowlisted — never counted as failures)
 
@@ -123,28 +122,28 @@ org-verified.
 `corpus/sources/formulaTestV2.xml` (vendored from the engine repo) holds **404
 `<testcase>`s**, each with a formula, `<referenceField>` type declarations,
 `executionPaths` (`formula`/`sql`/`javascript`/`javascriptLp` × {default,
-`NullAsNull`}), and `<testData input= expectedOutput=>` rows — i.e. exactly a
-`(formula, inputs, blankMode, expected)` corpus, including both blank modes.
+`NullAsNull`}), and `<testData input= expectedOutput=>` rows. That is exactly a
+`(formula, inputs, blankMode, expected)` corpus, and it covers both blank modes.
 A Node extractor (`scripts/extract-corpus.ts`) converts it to
 `corpus/salesforce-v2.json`, taking the Java `formula`/`formulaNullAsNull`
 expected values (faithful for div-by-zero). See `corpus/README.md`.
 
 The engine repo also carries a legacy fixture set (`formulatests.xml` /
 `formulatests-math.xml` plus 113 `data/` input templates); it is subsumed by
-V2. 404 of its 406 testcases were migrated upstream (the legacy file's own
-header says so), its data templates map onto V2's inline rows at
-equal-or-better coverage, and of the two unmigrated testcases one is written
-in the weblink merge-field dialect (`{!…}`), outside our language. The one
-novel behavior — IFERROR whose fallback _also_ errors — was captured through
-the WS3 harness (`oracle/probes.iferror-badelse.txt`) and locked as a golden
-test in `src/engine/evaluator.test.ts` (the fallback's error propagates; a
-clean first argument never evaluates the fallback).
+V2. Of its 406 testcases, 404 were migrated upstream (the legacy file's own
+header says so), and its data templates map onto V2's inline rows at
+equal-or-better coverage. Of the two unmigrated testcases, one is written in
+the weblink merge-field dialect (`{!…}`), outside our language. The one novel
+behavior was IFERROR whose fallback _also_ errors. It was captured through the
+WS3 harness (`oracle/probes.iferror-badelse.txt`) and locked as a golden test
+in `src/engine/evaluator.test.ts`: the fallback's error propagates, and a clean
+first argument never evaluates the fallback.
 
 ### WS3 — JVM oracle harness (`oracle/`)
 
-A Maven harness reusing test-utils' `MockLocalizerContext` +
-`MockFormulaContext`, driving `FormulaEngine.getFactory().create(...).evaluate(...)`
-— the faithful Java path. It reads `TYPE<TAB>FORMULA` probes and prints the
+A Maven harness reuses test-utils' `MockLocalizerContext` +
+`MockFormulaContext` and drives `FormulaEngine.getFactory().create(...).evaluate(...)`,
+the faithful Java path. It reads `TYPE<TAB>FORMULA` probes and prints the
 oracle's result/error, covering both constant expressions and field-valued
 evaluation (`MapFormulaContext`). formula-engine is built **from source** at
 the pinned tag `v0.9.13` (Maven Central lags); a `.#oracle` Nix devShell
@@ -152,26 +151,29 @@ provides `jdk` + `maven`. See `oracle/README.md`.
 
 The harness derived and verified the numeric-scale, `^`, `SQRT`, `MOD`,
 `ROUND`, Percent, and case-sensitivity rules, and the field-valued extension
-settled the internal numeric model — all recorded in VERIFICATION.md.
+settled the internal numeric model. All of it is recorded in VERIFICATION.md.
 
 ### WS4 — Differential fuzzing (`oracle/fuzz/`)
 
 A grammar-driven random formula generator (derived from `Formula.g4`) feeds
 both engines and diffs the results. Each discrepancy is triaged into:
-(a) **our bug** → fix + capture the case as a permanent regression row;
-(b) **OSS ≠ product** → org-verify; (c) **intentional divergence** →
-allowlist. Runs weekly in `oracle.yml` (the job fails when the
-suspected-our-bug bucket is non-empty); every discrepancy becomes a corpus row.
+(a) **suspected our bug**, to be fixed and captured as a permanent regression
+row; (b) **suspected OSS ≠ product**, an org-probe candidate for `orgcheck/`;
+(c) **known intentional divergence**, where the org has already overruled the
+oracle; or (d) **inconclusive**, when the oracle channel could not report. It
+runs weekly in `oracle.yml`, and the job fails when the suspected-our-bug
+bucket is non-empty. The fuzzer never writes corpus rows itself: the oracle
+ranks below the org, so only an org answer earns a golden row.
 
 ### WS5 — CI conformance number (`.github/workflows/`)
 
-Fast CI (`ci.yml`) runs our TS engine against the committed corpus on every
-push/PR — typecheck, lint, unit + conformance tests, browser smoke tests, build —
-and surfaces the pass rate (the **conformance number**, the project's headline
-metric) to the job summary. No JVM. A separate _scheduled_ workflow
-(`oracle.yml`) builds the JVM oracle as a canary, re-runs the corpus extractor
-and opens a drift PR when the committed corpus diverges, and runs the WS4
-differential fuzzer weekly.
+Fast CI (`ci.yml`) runs on every push/PR: typecheck, lint, unit and conformance
+tests, browser smoke tests, and build. The conformance tests run our TS engine
+against the committed corpus, and CI surfaces the pass rate (the **conformance
+number**, the project's headline metric) to the job summary. No JVM. A separate
+_scheduled_ workflow (`oracle.yml`) builds the JVM oracle as a canary, re-runs
+the corpus extractor and opens a drift PR when the committed corpus diverges,
+and runs the WS4 differential fuzzer weekly.
 
 ## Status
 
@@ -179,37 +181,36 @@ Both conformance tiers are at **100%**, with ratchet baselines locked at 1. The
 oracle tier (`src/engine/conformance.test.ts`) passes 6,312/6,312 comparable
 rows (1,394 quarantined as incomparable, 1,982 unsupported, 9,688 total); the
 org tier (`src/engine/org-conformance.test.ts`) passes 664/664 comparable rows
-(6 unsupported of 670 — honest refusals such as pre-Gregorian day-line rows —
-no quarantined rows). Oracle rows the real org has
-overruled are excluded from the comparable set by an evidence-backed allowlist
-in `conformance.test.ts`, each entry naming the org-verified row that
-supersedes it.
+(6 of 670 are unsupported refusals, such as pre-Gregorian day-line rows; none
+are quarantined). Oracle rows the real org has overruled are excluded from the
+comparable set by an evidence-backed allowlist in `conformance.test.ts`, each
+entry naming the org-verified row that supersedes it.
 
 The excluded buckets are ours, not the oracle's. Every corpus row is something
-the OSS engine evaluates — the corpus is its own test suite — so "unsupported"
-counts rows our simulator refuses by design (rule 1: the transcendentals,
-`REGEX`, `IN`, …) and "quarantine" counts rows whose oracle rendering the
-comparator cannot yet judge faithfully. The 100% is a correctness claim about
-every answer the simulator gives, not a coverage claim about the formula
-language.
+the OSS engine evaluates, since the corpus is its own test suite. So
+"unsupported" counts rows our simulator refuses by design (rule 1: the
+transcendentals, `REGEX`, `IN`, …), and "quarantine" counts rows whose oracle
+rendering the comparator cannot yet judge faithfully. The 100% is a correctness
+claim about every answer the simulator gives, not a coverage claim about the
+formula language.
 
-The full ledger of what each verification step settled — oracle-derived
-numeric rules, the corpus-driven semantics pass, the function port, the
-field-valued numeric model, and the org probes with the org-overruled
-allowlist — lives in VERIFICATION.md.
+VERIFICATION.md holds the full ledger of what each verification step settled:
+oracle-derived numeric rules, the corpus-driven semantics pass, the function
+port, the field-valued numeric model, and the org probes with the org-overruled
+allowlist.
 
 ## Licensing
 
 `formula-engine` is BSD-3-Clause; `formulon` is MIT. We ship neither. The
 vendored formula-engine source that builds the WS3 harness is a build-time
 dependency, attributed in `NOTICE`. Corpus rows derived from their test data
-(formula→result facts) carry provenance tags and a BSD-3 attribution note in
+(formula-to-result facts) carry provenance tags and a BSD-3 attribution note in
 `NOTICE`.
 
 ## Grammar findings (WS1)
 
-Read directly from `Formula.g4` (nesting = precedence, tightest→loosest):
-`unary > * / > ^ > + - & > < <= > >= > = <> == != > && > ||`, **all
+Read directly from `Formula.g4` (nesting gives precedence, listed tightest to
+loosest): `unary > * / > ^ > + - & > < <= > >= > = <> == != > && > ||`, **all
 left-associative**.
 
 | #   | Finding                       | SF grammar                      | Verification                                                                                                                                                                    |

@@ -1,13 +1,15 @@
 # orgcheck/ — real-org verification harness
 
-Settles `VERIFICATION.md`'s open questions against a **real Salesforce
-org** — the top of the trust order (`org-verified > formula-engine oracle >
-formulon`, CONFORMANCE.md). Where the JVM oracle (`oracle/`) answers "what does
-the open-source engine do", this answers "what does the _product_ do" — the
-tiebreaker for contested points like `&&`/`==` operators, `^`
-precedence/associativity, TextArea blank semantics, and TEXT() renderings.
+Answers `VERIFICATION.md`'s open questions by testing against a **real
+Salesforce org**, which ranks highest in the trust order (`org-verified >
+formula-engine oracle > formulon`, CONFORMANCE.md). The JVM oracle (`oracle/`)
+shows what the open-source engine does; this harness shows what the _product_
+does. That makes it the tiebreaker for contested points such as the `&&`/`==`
+operators, `^` precedence and associativity, TextArea blank semantics, and
+TEXT() renderings.
 
-Dev tool only. It never ships, and the app never gains org connectivity.
+This is a development tool only. It never ships, and the app itself never
+connects to an org.
 
 ## How it works
 
@@ -22,8 +24,9 @@ corpus/salesforce-v2.json
 
 - **Probe manifests** (`probes/syntax.json`, `probes/semantics.json`): each
   probe records the _question_ it settles and, where results are contested, an
-  `interpret` map from observed value → verdict. `corpusRefs` re-verify entire
-  oracle corpus tests (every row, both blank modes) against the product.
+  `interpret` map from each observed value to a verdict. `corpusRefs`
+  re-verify entire oracle corpus tests (every row, both blank modes) against
+  the product.
 - **Blank modes** deploy as two formula fields differing only in
   `formulaTreatBlanksAs` (`BlankAsZero` / `BlankAsBlank`). The
   `blank_mode_canary` probe validates this plumbing end-to-end before any other
@@ -37,21 +40,22 @@ corpus/salesforce-v2.json
 - **Input fields are namespaced per corpus test** (`x<n>_…`): the same corpus
   field name is reused across tests with incompatible scales, and a Number(18)
   field has exactly one scale. Values that still can't be stored faithfully are
-  dropped with a warning — Salesforce would silently round them, which would
-  corrupt the probe (generate.ts logs every drop).
+  dropped with a warning (generate.ts logs every drop), because Salesforce
+  would round them without notice and corrupt the probe.
 - **Save rejections are data.** `expectSaveError` probes ask whether the
-  product even accepts a construct (`&&`, `==`, `SUBSTR`, 2-arg `UPPER`,
-  `foo:bar` identifiers…). Rejections land in the results with their error
-  message — for identifier probes the _kind_ of message (syntax vs
-  unknown-field) is the verdict. Because one invalid field makes the org
-  discard **every** component in the same deploy (even with
-  `--ignore-errors`), collect deploys in rounds: record the rejections, drop
-  them from the package, retry until clean — with the expected-rejection
-  probes as their own batch so they can't suppress the main metadata.
+  product accepts a construct at all (`&&`, `==`, `SUBSTR`, 2-arg `UPPER`,
+  `foo:bar` identifiers…). Rejections are recorded in the results with their
+  error message. For identifier probes, the _kind_ of message (syntax vs
+  unknown-field) is the verdict. One invalid field makes the org discard
+  **every** component in the same deploy, even with `--ignore-errors`, so
+  collect deploys in rounds: record the rejections, drop them from the
+  package, and retry until the deploy is clean. The expected-rejection probes
+  deploy as their own batch so they can't take the main metadata down with
+  them.
 
 ## Running the pass
 
-One-time setup — a free Developer Edition org and the bundled `sf` CLI:
+One-time setup needs a free Developer Edition org and the bundled `sf` CLI:
 
 1. Sign up: <https://developer.salesforce.com/signup> (free, no DevHub needed).
 2. `pnpm install` in this directory (installs `@salesforce/cli` locally).
@@ -68,8 +72,9 @@ pnpm emit -- results/org-run-<date>.json   # → corpus/org-verified.json + drif
 
 `collect` accepts `--skip-deploy` (reuse `results/deploy-map.json`) and
 `--skip-data` for fast re-reads. Re-running is idempotent: the deploy upserts
-metadata and the `data-*.apex` scripts (chunked to fit the execute-anonymous
-script-size limit; the first chunk wipes) reload all probe records.
+metadata, and the `data-*.apex` scripts reload all probe records. The scripts
+are split into chunks to fit the execute-anonymous script-size limit, and the
+first chunk deletes the existing records.
 
 After a run: read the collect/emit summaries, update the corresponding
 `VERIFICATION.md` entries (❓/🔬 → ✅ with the probe id as the golden-test
@@ -85,8 +90,8 @@ rows.
   declared scale (display-boundary rounding — itself a probe) and JSON number
   parsing. Trust the TEXT() twin for exact values.
 - **`#Error!` rows read as SOQL nulls** — the API does not distinguish a null
-  result from an evaluation error. Distinguishing them per context is exactly
-  the "div-by-zero surfacing" open question; the `divzero_*` / `iferror_*`
+  result from an evaluation error. Telling them apart per context is the
+  "div-by-zero surfacing" open question; the `divzero_*` / `iferror_*`
   probes plus UI observation settle it (check the record page for `#Error!` by
   hand for those probes).
 - **Create vs update validation asymmetry**: flows and
@@ -98,13 +103,13 @@ rows.
 
 ## Per-context availability (`*-ctx` scripts)
 
-The `*-ctx` scripts ask a different question than the value probes: not
-"what does this formula evaluate to" but "does this **context's** compiler
-accept this construct at all". Each probe is one metadata component per (construct × context) — a
-validation rule, workflow rule/field update, custom-field default value,
-Draft flow, global quick action, weblink, email template, or approval
-process — and the per-component deploy accept/reject, with its message, is
-the verdict:
+The value probes ask what a formula evaluates to. The `*-ctx` scripts ask
+whether a given **context's** compiler accepts a construct at all. Each probe
+is one metadata component for one construct in one context: a validation rule,
+workflow rule/field update, custom-field default value, Draft flow, global
+quick action, weblink, email template, or approval process. Whether that
+component deploys, together with the error message if it doesn't, is the
+verdict:
 
 ```
 src/registry/functions.ts (the one registry, 101 fns) + probes/contexts.json
@@ -114,21 +119,23 @@ src/registry/functions.ts (the one registry, 101 fns) + probes/contexts.json
         ──emit-ctx─────▶ corpus/org-availability.json + registry drift report
 ```
 
-- **Canary gating.** Per container: an ok-canary (must deploy) and a
-  bogus-function canary (must be _rejected_ — proves the container actually
-  compiles formulas). A container that swallows `FXBOGUSFN123(1)` validates
-  nothing; its acceptances are meaningless and the whole container is
-  reported unverifiable rather than encoded (rule 1 applied to the harness).
-- **Rejection taxonomy.** `Unknown function X` / `may not be used in this
-type of formula` ⇒ unavailable. `Incorrect parameter type/number of
-parameters` ⇒ **available** (the compiler resolved the function; the probe
-  was ill-shaped — fix the invocation override). Anything else is conclusive
-  only for taint-free probes.
+- **Canary gating.** Each container gets two canaries: one that must deploy,
+  and one calling a bogus function that must be _rejected_, which shows the
+  container really compiles formulas. A container that accepts
+  `FXBOGUSFN123(1)` validates nothing, so none of its acceptances count, and
+  the whole container is reported as unverifiable instead of being encoded
+  (rule 1 applied to the harness).
+- **Rejection taxonomy.** `Unknown function X` or
+  `may not be used in this type of formula` means unavailable.
+  `Incorrect parameter type/number of parameters` means **available**: the
+  compiler resolved the function and the probe's call was malformed, so fix
+  the invocation override. Any other error is conclusive only for taint-free
+  probes.
 - **Taint tracking.** Field-capable containers pass typed input fields as
-  arguments (no helper functions); detached containers (default value, flow,
-  quick action, email) use literals, and helpers like a `DATE(2026, 1, 1)`
-  constructor are recorded as taint so a rejection is never silently
-  misattributed.
+  arguments (no helper functions). Detached containers (default value, flow,
+  quick action, email) use literals, and any helper they need, such as a
+  `DATE(2026, 1, 1)` constructor, is recorded as taint. That way a rejection
+  caused by a helper is never blamed on the construct under test.
 - **Runtime probes.** Gated active validation rules + `Database.insert`
   (allOrNone=false) + the debug channel settle div-by-zero surfacing,
   IFERROR catching, AND/OR short-circuit, case sensitivity, and blank
@@ -137,8 +144,9 @@ parameters` ⇒ **available** (the compiler resolved the function; the probe
   (`probes/contexts.json`); VERIFICATION.md records each verdict.
   Error-capable probes get their own single-record objects (`FxErr*`) so an
   eagerly-evaluated error cannot poison neighboring probes.
-- `--only <batchPrefix>` reruns a single container; `--compose-only
-<batchId>` writes the package without deploying (XML inspection).
+- `--only <batchPrefix>` reruns a single container, and
+  `--compose-only <batchId>` writes the package without deploying, for
+  inspecting the XML.
 
-The still-open questions — and the staged probes that would settle them —
-are tracked in `VERIFICATION.md` under "Open questions".
+`VERIFICATION.md` tracks the remaining open questions, and the staged probes
+that would settle them, under "Open questions".

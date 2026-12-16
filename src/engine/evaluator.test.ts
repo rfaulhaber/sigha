@@ -411,7 +411,8 @@ describe("engine: ported functions (corpus-verified)", () => {
   it("TRUNC truncates toward zero; MFLOOR/MCEILING are mathematical floor/ceil", () => {
     expect(n("TRUNC(1.99, 1)")).toBe("1.9");
     expect(n("TRUNC(-1.99)")).toBe("-1");
-    // MFLOOR/MCEILING round toward ∓∞, unlike SF's toward-zero FLOOR/CEILING.
+    // MFLOOR/MCEILING round toward ∓∞, unlike SF's FLOOR (toward zero) and
+    // CEILING (away from zero).
     expect(n("MFLOOR(-1.4)")).toBe("-2");
     expect(n("MCEILING(-1.4)")).toBe("-1");
   });

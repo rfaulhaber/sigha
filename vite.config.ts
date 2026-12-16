@@ -6,12 +6,12 @@ export default defineConfig({
   plugins: [react()],
   server: {
     watch: {
-      // Vite 8's watcher follows symlinked directories. devenv/direnv state
-      // dirs are symlink portals into the nix store (.devenv/profile,
-      // .direnv/flake-inputs/*), and a profile is a symlink forest — walking
-      // it revisits shared closures through every link edge, millions of
-      // paths, until the dev server exhausts the JS heap.
-      ignored: ["**/.devenv/**", "**/.direnv/**"],
+      // Vite 8's watcher follows symlinked directories. direnv's state dir is
+      // a symlink portal into the nix store (.direnv/flake-inputs/*, the
+      // flake profile), and a profile is a symlink forest — walking it
+      // revisits shared closures through every link edge, millions of paths,
+      // until the dev server exhausts the JS heap.
+      ignored: ["**/.direnv/**"],
     },
   },
   build: {

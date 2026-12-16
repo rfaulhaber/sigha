@@ -52,7 +52,7 @@ and then only into the URL hash. No analytics events contain formula text.
 
 Requires [pnpm](https://pnpm.io) and a recent Node. The repo also includes a
 Nix flake with the full dev environment; enter it with `direnv allow` or
-`nix develop --no-pure-eval`.
+`nix develop`.
 
 ```
 pnpm install

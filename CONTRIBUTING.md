@@ -6,7 +6,7 @@ strict, because the tool is only useful if it is accurate.
 ## Setup
 
 ```
-direnv allow   # or: nix develop --no-pure-eval (provides Node, pnpm, prettier)
+direnv allow   # or: nix develop (provides Node, pnpm, prettier)
 pnpm install
 ```
 
@@ -19,17 +19,12 @@ pnpm install
 | `pnpm lint`         | ESLint                                |
 | `pnpm format`       | Prettier                              |
 
-The shell is a [devenv](https://devenv.sh) environment (flake-parts mode), so
-every project task can also be run through devenv from inside the shell:
+Entering the shell installs pre-commit hooks that run the repo-pinned prettier and eslint on staged files. Other project tasks run directly from the repo root:
 
-- `devenv tasks run <ns:name>` runs a task: the `app:*` equivalents of the
-  pnpm commands above, plus `corpus:extract`, `fuzz:run`, `fuzz:typecheck`,
-  and the `orgcheck:*` org-verification tasks. The JVM oracle's `oracle:*`
-  tasks live in the `.#oracle` shell (see `oracle/README.md`). `flake.nix`
-  lists every task.
-- `devenv up` runs the Vite dev server as a managed process.
-- `devenv test` runs the checks to pass before a PR: typecheck, lint, and
-  test.
+- `node --experimental-strip-types scripts/extract-corpus.ts` regenerates `corpus/salesforce-v2.json` from the vendored oracle tests; CI diffs the result for drift.
+- `node oracle/fuzz/run.mjs --seed 1 --count 2500 --out fuzz-report.md` runs the WS4 differential fuzzer with the weekly CI job's defaults; `pnpm exec tsc --noEmit -p oracle/fuzz` typechecks it.
+- `pnpm run <script>` inside `orgcheck/` drives the org-verification harness (see `orgcheck/README.md`).
+- The JVM oracle has its own shell, `nix develop .#oracle` (see `oracle/README.md`).
 
 ## Ground rules
 
@@ -67,6 +62,6 @@ Read [CLAUDE.md](CLAUDE.md) (the project rulebook) and
 
 ## Before opening a PR
 
-Run `pnpm typecheck && pnpm lint && pnpm test` (or `devenv test`) and
+Run `pnpm typecheck && pnpm lint && pnpm test` and
 `pnpm format`. Keep PRs focused, and mention any VERIFICATION.md entries your
 change touches.

@@ -8,13 +8,10 @@ it is not part of the app build, and the shipped product never depends on a JVM.
 Requires a JDK + Maven. Use the Nix devShell:
 
 ```
-nix develop --no-pure-eval .#oracle
+nix develop .#oracle
 ```
 
-Everything below is also wrapped as devenv tasks inside that shell:
-`devenv tasks run oracle:smoke` (clones + installs formula-engine on first run,
-then builds the harness and evaluates the example probes),
-`devenv tasks run oracle:build`, and `oracle-probe FILE` for ad-hoc probe files.
+`bash oracle/ci-smoke.sh` does everything below in one step: it clones and installs formula-engine on first run, then builds the harness and evaluates the example probes. Once the harness is built, `oracle-probe FILE` (provided by the shell) evaluates an ad-hoc probe file.
 
 ## One-time: build formula-engine from source
 

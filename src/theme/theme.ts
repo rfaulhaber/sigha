@@ -14,7 +14,7 @@
  *
  * Two lightings, neither an inversion of the other: light is a printed track
  * plan (ink on pale paper, the lit route outlined in ink so yellow survives on
- * paper), dark is a slate-green mimic panel (yellow route straight onto the
+ * paper), dark is a steel-blue mimic panel (yellow route straight onto the
  * panel, no outline). Values differ per mode; *roles* do not. Consumers never
  * read a mode-specific color — they use the `palette`/`syntax` token maps
  * below, which resolve through CSS custom properties at paint time and so
@@ -62,42 +62,42 @@ interface Palette {
 }
 
 const palettes: Record<ThemeMode, Palette> = {
-  // Mimic panel: slate-green painted steel, lit yellow route.
+  // Mimic panel: steel-blue painted steel, lit yellow route.
   dark: {
-    bg: "#263130",
-    surface: "#2e3a38",
-    well: "#1f2928",
-    border: "#45534f",
-    text: "#eef2ee",
-    textMuted: "#a7b5b0",
+    bg: "#1f2733",
+    surface: "#27303d",
+    well: "#19202a",
+    border: "#3d4859",
+    text: "#eef1f5",
+    textMuted: "#a9b4c4",
     accent: "#f4c542",
     route: "#f4c542",
-    casing: "#2e3a38",
+    casing: "#27303d",
     accentText: "#1a1a10",
-    off: "#7d8c87",
-    plate: "#131b19",
-    plateText: "#eef2ee",
-    ok: "#67c79a",
-    danger: "#ff8577",
-    warning: "#ff9f5a",
+    off: "#7f8ba0",
+    plate: "#11161e",
+    plateText: "#eef1f5",
+    ok: "#6fd0a0",
+    danger: "#ff8a7a",
+    warning: "#ffa766",
   },
-  // Track plan: pale sage paper, ink linework, yellow route cased in ink.
+  // Track plan: cool blue-gray paper, ink linework, yellow route cased in ink.
   // Every text-bearing role clears 4.5:1 against `bg`, `surface` and `well`
   // (theme.test.ts holds this).
   light: {
-    bg: "#e9ece8",
-    surface: "#f8f9f6",
+    bg: "#e8ebef",
+    surface: "#f8f9fb",
     well: "#ffffff",
-    border: "#c3cac5",
-    text: "#16201d",
-    textMuted: "#4e5b56",
+    border: "#c4cad3",
+    text: "#151c26",
+    textMuted: "#4c5768",
     accent: "#7a5600",
     route: "#f2c230",
-    casing: "#16201d",
+    casing: "#151c26",
     accentText: "#1a1a10",
-    off: "#848f8a",
-    plate: "#1f2a27",
-    plateText: "#f3f4ef",
+    off: "#838c99",
+    plate: "#1e2733",
+    plateText: "#f3f5f8",
     ok: "#1b7046",
     danger: "#b42318",
     warning: "#a34a00",
@@ -118,14 +118,14 @@ interface SyntaxColors {
 /** Editor syntax-token colors, keyed to lexer token classes. */
 const syntaxColors: Record<ThemeMode, SyntaxColors> = {
   dark: {
-    number: "#7fd6a7",
-    string: "#f0a47a",
-    keyword: "#9cc3ff",
+    number: "#8fd6b0",
+    string: "#f2a98a",
+    keyword: "#a9c8ff",
     field: "#f4c542",
-    operator: "#d7deda",
-    punctuation: "#a7b5b0",
-    comment: "#93a29d",
-    error: "#ff8577",
+    operator: "#d9dee7",
+    punctuation: "#a9b4c4",
+    comment: "#8d99ab",
+    error: "#ff8a7a",
   },
   // Same hue assignments at ink density, so a formula keeps its shape when the
   // lighting changes. All clear 4.5:1 on `well` (#fff), including punctuation
@@ -135,9 +135,9 @@ const syntaxColors: Record<ThemeMode, SyntaxColors> = {
     string: "#8a3b12",
     keyword: "#1d4f91",
     field: "#7a5600",
-    operator: "#16201d",
-    punctuation: "#4e5b56",
-    comment: "#5f6b66",
+    operator: "#151c26",
+    punctuation: "#4c5768",
+    comment: "#5d6878",
     error: "#b42318",
   },
 };
@@ -178,8 +178,8 @@ const effects: Record<ThemeMode, Effects> = {
   },
   light: {
     // Tinted with the text ink rather than black, which reads as grey dirt
-    // against the sage paper.
-    shadowPopover: "0 10px 24px -10px rgb(22 32 29 / 0.25)",
+    // against the blue-gray paper.
+    shadowPopover: "0 10px 24px -10px rgb(21 28 38 / 0.25)",
     accentHover: "color-mix(in srgb, var(--sfa-route) 88%, black)",
     editorGlow:
       "0 0 0 3px color-mix(in srgb, var(--sfa-accent) 20%, transparent)",

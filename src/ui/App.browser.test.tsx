@@ -134,7 +134,11 @@ test("simulates the formula live from field inputs", async () => {
   await userEvent.fill(discountInput!, "0.25");
   await userEvent.fill(amountInput!, "200");
 
-  await expect.element(screen.getByText("150")).toBeInTheDocument();
+  // The route lists every sub-expression's value, 150 included; only the
+  // result readout is the answer.
+  await expect
+    .poll(() => screen.container.querySelector(".readout")?.textContent)
+    .toBe("150");
 });
 
 test("shows a sub-expression trace with the skipped branch marked not evaluated", async () => {
@@ -167,26 +171,23 @@ test("shows a sub-expression trace with the skipped branch marked not evaluated"
     .poll(() => screen.container.querySelector(".readout")?.textContent)
     .toBe("114");
 
-  const summary = screen.container.querySelector(".steps__summary");
-  expect(summary).toBeTruthy();
-  await userEvent.click(summary!);
-  await expect
-    .poll(() =>
-      screen.container.querySelector("details.steps")?.hasAttribute("open"),
-    )
-    .toBe(true);
+  // The route is open without being asked for.
+  expect(
+    screen.container.querySelector("details.route")?.hasAttribute("open"),
+  ).toBe(true);
 
   const rowValue = (snippet: string): string | null | undefined =>
-    Array.from(screen.container.querySelectorAll(".steps code"))
+    Array.from(screen.container.querySelectorAll(".route code"))
       .find((code) => code.textContent === snippet)
-      ?.parentElement?.querySelector("span")?.textContent;
+      ?.closest(".route__row")
+      ?.querySelector(".route__value")?.textContent;
 
   // The taken branch is traced with its computed value...
   expect(rowValue("quux + 14")).toBe("114");
-  // ...and the branch IF skipped over — never evaluated — is marked as such,
-  // for both the sub-expression and the field reference inside it.
+  // ...and the branch IF skipped over — never evaluated — is marked as such.
   expect(rowValue("baz + 13")).toBe("not evaluated");
-  expect(rowValue("baz")).toBe("not evaluated");
+  // A skipped branch is one row: what lies inside it has none.
+  expect(rowValue("baz")).toBeUndefined();
 });
 
 test("shows a traced intermediate value rounded to the 32-place display scale", async () => {
@@ -197,19 +198,11 @@ test("shows a traced intermediate value rounded to the 32-place display scale", 
 
   await typeFormula(screen.container, "1 / 3 + 1");
 
-  const summary = screen.container.querySelector(".steps__summary");
-  expect(summary).toBeTruthy();
-  await userEvent.click(summary!);
-  await expect
-    .poll(() =>
-      screen.container.querySelector("details.steps")?.hasAttribute("open"),
-    )
-    .toBe(true);
-
   const rowValue = (snippet: string): string | null | undefined =>
-    Array.from(screen.container.querySelectorAll(".steps code"))
+    Array.from(screen.container.querySelectorAll(".route code"))
       .find((code) => code.textContent === snippet)
-      ?.parentElement?.querySelector("span")?.textContent;
+      ?.closest(".route__row")
+      ?.querySelector(".route__value")?.textContent;
 
   // decimal.js carries 1 / 3 at 40-significant-figure precision internally
   // (value.ts); the trace keeps that raw, but the Steps row must render it
@@ -231,22 +224,46 @@ test("truncates a long snippet containing an astral character without corrupting
   const filler = "x".repeat(40);
   await typeFormula(screen.container, `"${filler}🎉${filler}" & "y"`);
 
-  const summary = screen.container.querySelector(".steps__summary");
-  expect(summary).toBeTruthy();
-  await userEvent.click(summary!);
-  await expect
-    .poll(() =>
-      screen.container.querySelector("details.steps")?.hasAttribute("open"),
-    )
-    .toBe(true);
-
   const snippets = Array.from(
-    screen.container.querySelectorAll(".steps code"),
+    screen.container.querySelectorAll(".route code"),
   ).map((code) => code.textContent ?? "");
   expect(snippets.length).toBeGreaterThan(0);
   // A lone surrogate is invalid UTF-16 and renders as U+FFFD; none of the
   // truncated snippets may contain one.
   expect(snippets.some((s) => s.includes("�"))).toBe(false);
+});
+
+test("folds consecutive skipped siblings into one row and unfolds them on request", async () => {
+  const screen = await render(<App />);
+  await expect
+    .poll(() => screen.container.querySelector(".cm-content"))
+    .toBeTruthy();
+
+  // Boolean fields default to FALSE, so AND stops at foo and the other two
+  // arguments are skipped.
+  await typeFormula(screen.container, "AND(foo, bar, baz)");
+
+  const snippets = (): (string | null)[] =>
+    Array.from(screen.container.querySelectorAll(".route code")).map(
+      (code) => code.textContent,
+    );
+  await expect
+    .poll(snippets)
+    .toEqual(["AND(foo, bar, baz)", "foo", "bar and 1 more"]);
+
+  await userEvent.click(
+    screen.getByRole("button", { name: "Show 2 skipped expressions" }),
+  );
+  await expect
+    .poll(snippets)
+    .toEqual(["AND(foo, bar, baz)", "foo", "bar", "baz"]);
+
+  await userEvent.click(
+    screen.getByRole("button", { name: "Hide 2 skipped expressions" }),
+  );
+  await expect
+    .poll(snippets)
+    .toEqual(["AND(foo, bar, baz)", "foo", "bar and 1 more"]);
 });
 
 test("test suite rows report live pass/fail and update when the formula changes", async () => {
@@ -406,10 +423,9 @@ test("copies a permalink and restores formula, inputs, and result from it", asyn
     'input[placeholder="value"]',
   )!;
   await userEvent.fill(valueInput, "5");
-  // exact: the about copy contains "10" as a substring ("100%").
   await expect
-    .element(first.getByText("10", { exact: true }))
-    .toBeInTheDocument();
+    .poll(() => first.container.querySelector(".readout")?.textContent)
+    .toBe("10");
 
   // Copy link writes the state into the URL hash — and only then; formula
   // text never leaves the page on its own.
@@ -430,8 +446,8 @@ test("copies a permalink and restores formula, inputs, and result from it", asyn
     )
     .toBe("Amount * 2");
   await expect
-    .element(second.getByText("10", { exact: true }))
-    .toBeInTheDocument();
+    .poll(() => second.container.querySelector(".readout")?.textContent)
+    .toBe("10");
 });
 
 test("flags pasted invisible characters, refuses to simulate, and fixes them all in one click", async () => {

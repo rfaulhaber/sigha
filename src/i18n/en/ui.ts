@@ -57,8 +57,14 @@ export const ui = {
     copied: "Copied!",
     linkInUrlBar: "Link is in the URL bar",
     copyLinkTitle: "Copy a link that restores this formula, inputs, and result",
-    stepsLabel: "Steps",
+    routeLabel: "Route taken",
     stepsNotEvaluated: "not evaluated",
+    routeFoldLabel: (first: string, more: number) =>
+      `${first} and ${more} more`,
+    routeShow: (count: number) => `Show ${count}`,
+    routeShowAria: (count: number) => `Show ${count} skipped expressions`,
+    routeHide: (count: number) => `Hide ${count}`,
+    routeHideAria: (count: number) => `Hide ${count} skipped expressions`,
   },
   testSuite: {
     label: "Tests",

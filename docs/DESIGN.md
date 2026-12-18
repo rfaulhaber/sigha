@@ -247,12 +247,14 @@ keys, fillable globals). Each becomes a form input whose widget matches its infe
 type (text input, decimal input, date picker, checkbox, picklist free-text) with an explicit
 **Blank** toggle per field. The differences between null, empty, and zero cause many formula
 bugs, so blankness is a first-class input state. Values and the blank-mode toggle feed the evaluator; results update
-live. Below the result, a collapsed-by-default "Steps" section renders the evaluator's
-sub-expression trace as a tree over the AST: every evaluated field reference, operator, and
-function call alongside its value. The tree mirrors the evaluator's own short-circuiting
+live. Below the result, an open-by-default "Route taken" section renders the evaluator's
+sub-expression trace over the AST as a railway line: every evaluated field reference, operator, and
+function call alongside its value, on a lit line, with the branches that were passed over as dashed
+spurs. The route mirrors the evaluator's own short-circuiting
 exactly: a branch of an AND/OR/IF/CASE or `&&`/`||` that is never reached (the losing side of an
 `IF`, an `AND` argument past the first `FALSE`, a `CASE` `when`/`then` pair after the match)
-renders as "not evaluated" rather than a guessed or blank value. The trace comes from a single
+renders as "not evaluated" rather than a guessed or blank value. A skipped branch is a single row
+however large, and a run of skipped siblings folds into one expandable row. The trace comes from a single
 hook in the evaluator's recursive walker (`EvalEnv.trace`), so it costs nothing beyond an
 optional callback when unused and needs no separate interpreter.
 

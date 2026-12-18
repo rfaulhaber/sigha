@@ -8,5 +8,4 @@
  * `--sfa-font-*` custom properties.
  */
 import "@fontsource-variable/overpass";
-import "@fontsource-variable/overpass/wght-italic.css";
 import "@fontsource-variable/overpass-mono";

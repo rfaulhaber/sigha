@@ -331,10 +331,9 @@ pre {
 
 .route__summary {
   cursor: pointer;
-  padding: 0.55rem 1rem;
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
+  padding: 0.6rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
   color: var(--sfa-textMuted);
   transition: color 0.15s;
 }

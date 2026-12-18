@@ -6,18 +6,19 @@
  * components. Product *copy* is translatable prose and lives in i18n/
  * (en/copy.ts), not here.
  *
- * Visual direction: "calibrated instrument." The tool's promise is
- * Salesforce-internals accuracy, so the page reads as a precision bench
- * instrument — ink field, blueprint grid, hairline module panels, phosphor
- * signal accent, LED readout — with an Instrument Serif nameplate as the one
- * editorial counterpoint. The UI is deliberately all-mono.
+ * Visual direction: "signal box." A formula is a set of switches, and the
+ * simulator shows the route evaluation actually took: the lit line is the
+ * evaluated path, dashed spurs are branches never reached. Panel names sit on
+ * small engraved plates. Overpass (descended from US highway signage) carries
+ * the chrome; Overpass Mono carries code and values.
  *
- * The instrument has two lightings, dark and light, and neither is an
- * inversion of the other: dark is the darkroom bench (phosphor on ink),
- * light is the drafting table (plotter ink on cool paper). Values differ per
- * mode; *roles* do not. Consumers never read a mode-specific color — they use
- * the `palette`/`syntax` token maps below, which resolve through CSS custom
- * properties at paint time and so follow whichever mode is active.
+ * Two lightings, neither an inversion of the other: light is a printed track
+ * plan (ink on pale paper, the lit route outlined in ink so yellow survives on
+ * paper), dark is a slate-green mimic panel (yellow route straight onto the
+ * panel, no outline). Values differ per mode; *roles* do not. Consumers never
+ * read a mode-specific color — they use the `palette`/`syntax` token maps
+ * below, which resolve through CSS custom properties at paint time and so
+ * follow whichever mode is active.
  */
 
 export type ThemeMode = "dark" | "light";
@@ -33,48 +34,73 @@ interface Palette {
   readonly bg: string;
   /** Panel surfaces, one step off the field. */
   readonly surface: string;
-  /** The editor's "screen" — the most recessed layer. */
+  /** The editor and input wells — the most recessed layer. */
   readonly well: string;
   readonly border: string;
   readonly text: string;
   readonly textMuted: string;
-  /** Signal color — the single loud hue on the page. */
+  /**
+   * Text-safe signal color: links, focus, carets, info diagnostics. On paper
+   * this is the route hue at ink density, because the route yellow itself
+   * cannot carry text there.
+   */
   readonly accent: string;
-  /** Ink for text set on top of the accent (filled buttons). */
+  /** The lit route, and the fill of the page's one filled button. */
+  readonly route: string;
+  /** Outline drawn either side of the route; matches `surface` where none is wanted. */
+  readonly casing: string;
+  /** Ink for text set on top of `route` (filled buttons). */
   readonly accentText: string;
+  /** Unlit track: skipped branches, dashed. */
+  readonly off: string;
+  /** Panel-name plates. */
+  readonly plate: string;
+  readonly plateText: string;
+  readonly ok: string;
   readonly danger: string;
   readonly warning: string;
 }
 
 const palettes: Record<ThemeMode, Palette> = {
-  // Darkroom bench: near-black cold ink, phosphor signal.
+  // Mimic panel: slate-green painted steel, lit yellow route.
   dark: {
-    bg: "#070b14",
-    surface: "#0d1424",
-    well: "#05080f",
-    border: "#202c49",
-    text: "#e3e9f8",
-    textMuted: "#8ea0c4",
-    accent: "#3fe0b0",
-    accentText: "#052019",
-    danger: "#ff6b85",
-    warning: "#f2b45c",
+    bg: "#263130",
+    surface: "#2e3a38",
+    well: "#1f2928",
+    border: "#45534f",
+    text: "#eef2ee",
+    textMuted: "#a7b5b0",
+    accent: "#f4c542",
+    route: "#f4c542",
+    casing: "#2e3a38",
+    accentText: "#1a1a10",
+    off: "#7d8c87",
+    plate: "#131b19",
+    plateText: "#eef2ee",
+    ok: "#67c79a",
+    danger: "#ff8577",
+    warning: "#ff9f5a",
   },
-  // Drafting table: cool paper stock, graphite rule, plotter-ink green. The
-  // phosphor accent cannot survive here — at 1.5:1 on paper it is decoration,
-  // not a signal — so light runs the same hue at ink density instead. Every
-  // text-bearing role clears 4.5:1 against both `bg` and `well`.
+  // Track plan: pale sage paper, ink linework, yellow route cased in ink.
+  // Every text-bearing role clears 4.5:1 against `bg`, `surface` and `well`
+  // (theme.test.ts holds this).
   light: {
-    bg: "#eaeef6",
-    surface: "#f7f9fd",
+    bg: "#e9ece8",
+    surface: "#f8f9f6",
     well: "#ffffff",
-    border: "#c9d4e8",
-    text: "#131b2e",
-    textMuted: "#4f5f80",
-    accent: "#07785e",
-    accentText: "#f0fff9",
-    danger: "#c0243f",
-    warning: "#9a5b06",
+    border: "#c3cac5",
+    text: "#16201d",
+    textMuted: "#4e5b56",
+    accent: "#7a5600",
+    route: "#f2c230",
+    casing: "#16201d",
+    accentText: "#1a1a10",
+    off: "#848f8a",
+    plate: "#1f2a27",
+    plateText: "#f3f4ef",
+    ok: "#1b7046",
+    danger: "#b42318",
+    warning: "#a34a00",
   },
 };
 
@@ -92,112 +118,84 @@ interface SyntaxColors {
 /** Editor syntax-token colors, keyed to lexer token classes. */
 const syntaxColors: Record<ThemeMode, SyntaxColors> = {
   dark: {
-    number: "#6fd6ff",
-    string: "#efb080",
-    keyword: "#b9a3ff",
-    field: "#93b4ff",
-    operator: "#c9d2ea",
-    punctuation: "#6f7ea6",
-    comment: "#5c6a8f",
-    error: "#ff6b85",
+    number: "#7fd6a7",
+    string: "#f0a47a",
+    keyword: "#9cc3ff",
+    field: "#f4c542",
+    operator: "#d7deda",
+    punctuation: "#a7b5b0",
+    comment: "#93a29d",
+    error: "#ff8577",
   },
-  // Same hue assignments an octave down, so a formula keeps its shape when the
+  // Same hue assignments at ink density, so a formula keeps its shape when the
   // lighting changes. All clear 4.5:1 on `well` (#fff), including punctuation
   // and comments — recessive is not the same as unreadable.
   light: {
-    number: "#0b6b93",
-    string: "#9b4a15",
-    keyword: "#6a45c8",
-    field: "#2350ba",
-    operator: "#3a4863",
-    punctuation: "#66748f",
-    comment: "#5f6b7e",
-    error: "#c0243f",
+    number: "#1f7a4d",
+    string: "#8a3b12",
+    keyword: "#1d4f91",
+    field: "#7a5600",
+    operator: "#16201d",
+    punctuation: "#4e5b56",
+    comment: "#5f6b66",
+    error: "#b42318",
   },
 };
 
 /**
- * Depth and atmosphere cues that do not survive a straight value swap. A drop
- * shadow that reads as depth on ink reads as soot on paper; a phosphor bloom
- * reads as a smudge. These carry complete CSS values (or bare percentages fed
- * to `color-mix`) so global.css and the editor theme stay free of mode
- * branching — they just read the variable.
+ * Cues that do not survive a straight value swap. A shadow that reads as depth
+ * on the panel reads as soot on paper. These carry complete CSS values (or
+ * bare percentages fed to `color-mix`) so global.css and the editor theme stay
+ * free of mode branching — they just read the variable.
  */
 interface Effects {
-  readonly shadowPanel: string;
   readonly shadowPopover: string;
-  /** Inset top-edge highlight that lifts a panel off the field. */
-  readonly panelBevel: string;
   /** Filled-button hover: dark brightens toward white, light deepens. */
   readonly accentHover: string;
-  /** Focus bloom around the editor frame. */
+  /** Focus ring around the editor frame. */
   readonly editorGlow: string;
-  readonly grainOpacity: string;
   /**
    * Bare `color-mix` percentages, for tints whose geometry is identical
-   * across modes and only their strength differs. A wash that reads at 6% on
-   * ink disappears at 6% on paper.
+   * across modes and only their strength differs. A tint that reads at 15% on
+   * the panel disappears at 15% on paper.
    */
-  readonly gridMix: string;
-  readonly washMix: string;
   readonly selectionMix: string;
   readonly editorSelectionMix: string;
   readonly focusRingMix: string;
   readonly activeRowMix: string;
-  readonly glowMix: string;
 }
 
 const effects: Record<ThemeMode, Effects> = {
   dark: {
-    shadowPanel: "0 16px 40px -28px rgb(0 0 0 / 0.9)",
-    shadowPopover: "0 12px 32px -12px rgb(0 0 0 / 0.8)",
-    panelBevel: "rgb(255 255 255 / 0.035)",
-    accentHover: "color-mix(in srgb, var(--sfa-accent) 82%, white)",
+    shadowPopover: "0 12px 28px -12px rgb(0 0 0 / 0.7)",
+    accentHover: "color-mix(in srgb, var(--sfa-route) 82%, white)",
     editorGlow:
-      "0 0 0 3px color-mix(in srgb, var(--sfa-accent) 12%, transparent)," +
-      " 0 0 28px color-mix(in srgb, var(--sfa-accent) 8%, transparent)",
-    grainOpacity: "0.05",
-    gridMix: "55%",
-    washMix: "6%",
-    selectionMix: "28%",
-    editorSelectionMix: "18%",
-    focusRingMix: "40%",
-    activeRowMix: "15%",
-    glowMix: "70%",
+      "0 0 0 3px color-mix(in srgb, var(--sfa-accent) 22%, transparent)",
+    selectionMix: "30%",
+    editorSelectionMix: "24%",
+    focusRingMix: "70%",
+    activeRowMix: "18%",
   },
   light: {
-    // Paper takes a shorter, cooler shadow tinted with the text ink rather
-    // than black, which would read as grey dirt against the blue-cast stock.
-    shadowPanel: "0 10px 26px -20px rgb(19 27 46 / 0.35)",
-    shadowPopover: "0 10px 26px -10px rgb(19 27 46 / 0.22)",
-    // No bevel: a white inset on near-white surface is a no-op, and a dark one
-    // reads as a stray rule. On paper the border and shadow do the lifting.
-    panelBevel: "transparent",
-    accentHover: "color-mix(in srgb, var(--sfa-accent) 86%, black)",
-    // No outer bloom: on paper the ring alone reads as focus, and the bloom
-    // reads as a printing defect.
+    // Tinted with the text ink rather than black, which reads as grey dirt
+    // against the sage paper.
+    shadowPopover: "0 10px 24px -10px rgb(22 32 29 / 0.25)",
+    accentHover: "color-mix(in srgb, var(--sfa-route) 88%, black)",
     editorGlow:
-      "0 0 0 3px color-mix(in srgb, var(--sfa-accent) 16%, transparent)",
-    grainOpacity: "0.028",
-    // Lower than dark, not higher: the grid has to sit the same *perceptual*
-    // distance off the field, and a neutral step that reads as a whisper down
-    // in the ink range reads as drawn graph paper up near white.
-    gridMix: "38%",
-    washMix: "9%",
-    selectionMix: "22%",
-    editorSelectionMix: "26%",
-    // A 40% accent border would sit *lighter* than the resting `border` on
-    // paper, making focus read as a loss of definition. Focus must gain ink.
-    focusRingMix: "72%",
-    activeRowMix: "18%",
-    glowMix: "45%",
+      "0 0 0 3px color-mix(in srgb, var(--sfa-accent) 20%, transparent)",
+    selectionMix: "26%",
+    editorSelectionMix: "28%",
+    // Focus must gain ink on paper, never read as a loss of definition.
+    focusRingMix: "85%",
+    activeRowMix: "16%",
   },
 };
 
 export const font = {
-  /** Nameplate only — everything else is mono. */
-  display: "'Instrument Serif', 'Iowan Old Style', Georgia, serif",
-  mono: "'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
+  /** Chrome: labels, controls, prose. */
+  sans: "'Overpass Variable', 'Overpass', system-ui, sans-serif",
+  /** Code, field names, values — anything the user would type into a formula. */
+  mono: "'Overpass Mono Variable', 'Overpass Mono', ui-monospace, SFMono-Regular, monospace",
 } as const;
 
 /**
@@ -216,6 +214,13 @@ function cssVarTokens<T extends object>(
   }
   return out as { readonly [K in keyof T]: string };
 }
+
+/**
+ * The raw per-mode values, exported for the contrast test only. Components
+ * must use the `palette`/`syntax` tokens below, which follow the active mode;
+ * a value read from here is frozen to one lighting.
+ */
+export const modeValues = { palettes, syntaxColors } as const;
 
 /** Role tokens for page chrome. Values resolve from the active mode. */
 export const palette = cssVarTokens(palettes.dark, "sfa-");
@@ -264,7 +269,7 @@ export function applyThemeVars(
     el.style.setProperty(`--sfa-fx-${key}`, value);
   }
   el.style.setProperty("--sfa-font-mono", font.mono);
-  el.style.setProperty("--sfa-font-display", font.display);
+  el.style.setProperty("--sfa-font-sans", font.sans);
   el.dataset.theme = mode;
 
   const meta = document.querySelector('meta[name="theme-color"]');

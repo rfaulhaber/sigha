@@ -148,8 +148,16 @@ export function App() {
             <h1>{product.name}</h1>
             <p className="bar__tagline">{t().copy.tagline}</p>
           </div>
-          <div className="bar__controls">
-            <ContextPicker contextId={contextId} onChange={setContextId} />
+          <ModeSwitch {...themeControl} />
+        </div>
+      </header>
+
+      <main className="shell">
+        {/* Everything here acts on the formula, so it sits on the editor
+            rather than in the page header. */}
+        <div className="toolbar">
+          <ContextPicker contextId={contextId} onChange={setContextId} />
+          <div className="toolbar__actions">
             <InsertFunctionPicker
               contextId={contextId}
               onInsert={(template) =>
@@ -164,12 +172,8 @@ export function App() {
             >
               {t().ui.toolbar.format}
             </button>
-            <ModeSwitch {...themeControl} />
           </div>
         </div>
-      </header>
-
-      <main className="shell">
         <FormulaEditor
           initialDoc={initialDoc}
           contextId={contextId}

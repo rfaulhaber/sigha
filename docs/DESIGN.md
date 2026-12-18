@@ -321,7 +321,7 @@ stacked panels: **Simulate** (field form + result + blank-mode toggle), **Tests*
 table with live pass/fail), **Problems** (diagnostics + lint, each fixable finding with its own
 Fix button and a fix-all in the panel header; this panel is the only place automatic fixes are
 applied from), **Simplify** (step log + apply button), **Format** (one-click, in-editor).
-Mobile-usable but desktop-first. Visual design follows the "calibrated instrument" direction;
+Mobile-usable but desktop-first. Visual design follows the "signal box" direction;
 product name, palette, and any cross-linking live in one theme module (`src/theme/`) so
 branding changes stay a one-file change. The tool is hosted at `sigha.app`.
 

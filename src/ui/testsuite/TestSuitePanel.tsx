@@ -396,7 +396,11 @@ function ResultCell({ outcome }: { outcome: Outcome }) {
   switch (outcome.kind) {
     case "pass":
       return (
-        <Readout lamp="lamp--ok" color={palette.ok} text={outcome.actualText} />
+        <Readout
+          lamp="lamp--ok"
+          color={palette.text}
+          text={outcome.actualText}
+        />
       );
     case "fail":
       return (

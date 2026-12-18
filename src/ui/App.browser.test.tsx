@@ -278,7 +278,7 @@ test("test suite rows report live pass/fail and update when the formula changes"
     rows()[i]!.cells[0]!.querySelector('input[type="text"]');
   const expectedInput = (i: number): HTMLInputElement =>
     rows()[i]!.cells[1]!.querySelector('input[type="text"]')!;
-  const led = (i: number): Element => rows()[i]!.querySelector(".led")!;
+  const lamp = (i: number): Element => rows()[i]!.querySelector(".lamp")!;
 
   await userEvent.click(blankToggle(0));
   await expect.poll(() => fieldInput(0)).toBeTruthy();
@@ -291,13 +291,13 @@ test("test suite rows report live pass/fail and update when the formula changes"
   await userEvent.fill(expectedInput(1), "true");
 
   // 150 > 100 matches the "true" expectation; 50 > 100 doesn't.
-  await expect.poll(() => led(0).className).toContain("led--ok");
-  await expect.poll(() => led(1).className).toContain("led--err");
+  await expect.poll(() => lamp(0).className).toContain("lamp--ok");
+  await expect.poll(() => lamp(1).className).toContain("lamp--err");
 
-  // Lower the threshold: row 2's 50 now clears it too, flipping its LED live.
+  // Lower the threshold: row 2's 50 now clears it too, flipping its lamp live.
   await typeFormula(screen.container, "Amount__c > 10");
-  await expect.poll(() => led(1).className).toContain("led--ok");
-  expect(led(0).className).toContain("led--ok");
+  await expect.poll(() => lamp(1).className).toContain("lamp--ok");
+  expect(lamp(0).className).toContain("lamp--ok");
 });
 
 test("surfaces lint findings in the Problems panel", async () => {

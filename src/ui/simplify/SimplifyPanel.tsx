@@ -53,8 +53,8 @@ export function SimplifyPanel({ source, onApply }: SimplifyPanelProps) {
             style={{
               margin: 0,
               background: palette.well,
-              border: `1px solid ${palette.border}`,
-              borderRadius: "8px",
+              border: `1.5px solid ${palette.border}`,
+              borderRadius: "4px",
               padding: "0.6rem 0.8rem",
               fontSize: "0.85rem",
               whiteSpace: "pre-wrap",
@@ -75,13 +75,13 @@ export function SimplifyPanel({ source, onApply }: SimplifyPanelProps) {
             {result.steps.map((step, i) => (
               <li
                 key={i}
-                style={{ display: "flex", gap: "0.7rem", fontSize: "0.84rem" }}
+                style={{ display: "flex", gap: "0.7rem", fontSize: "0.9rem" }}
               >
                 <span
                   aria-hidden
                   style={{
                     color: palette.accent,
-                    fontSize: "0.72rem",
+                    fontSize: "0.78rem",
                     paddingTop: "0.15rem",
                   }}
                 >
@@ -91,7 +91,7 @@ export function SimplifyPanel({ source, onApply }: SimplifyPanelProps) {
                   {step.title}
                   <div
                     style={{
-                      fontSize: "0.76rem",
+                      fontSize: "0.82rem",
                       color: palette.textMuted,
                       overflowWrap: "anywhere",
                     }}
@@ -121,7 +121,7 @@ export function SimplifyPanel({ source, onApply }: SimplifyPanelProps) {
             <li
               key={i}
               style={{
-                fontSize: "0.82rem",
+                fontSize: "0.88rem",
                 color: palette.textMuted,
                 display: "flex",
                 gap: "0.5rem",

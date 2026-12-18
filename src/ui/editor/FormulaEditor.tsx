@@ -170,9 +170,8 @@ export function FormulaEditor({
           // characters are themselves zero-width, so without it the editor
           // would show nothing where the Problems panel reports a fault.
           highlightSpecialChars({ addSpecialChars: PASTE_CHAR_PATTERN }),
-          // Mount tooltips on <body>: the .rise entrance animations create
-          // stacking contexts on the page sections, so tooltips rendered
-          // inside the editor would paint beneath later siblings (e.g. the
+          // Mount tooltips on <body> so a stacking context or overflow clip on
+          // an ancestor cannot put them beneath later siblings (e.g. the
           // completion list disappearing behind the simulation panel).
           tooltips({ parent: document.body }),
           sfHighlight,

@@ -169,7 +169,7 @@ export function SimulatePanel({
               alignItems: "center",
               gap: "0.45rem",
               color: palette.textMuted,
-              fontSize: "0.75rem",
+              fontSize: "0.82rem",
             }}
           >
             {t().ui.simulate.blankFieldsAs}
@@ -190,7 +190,7 @@ export function SimulatePanel({
           style={{
             padding: "0.7rem 1rem",
             color: palette.textMuted,
-            fontSize: "0.82rem",
+            fontSize: "0.9rem",
           }}
         >
           {t().ui.simulate.noFields}
@@ -203,7 +203,7 @@ export function SimulatePanel({
               <div key={f.name} className="row-hover" style={rowStyle}>
                 <code
                   style={{
-                    fontSize: "0.82rem",
+                    fontSize: "0.85rem",
                     color: syntax.field,
                     minWidth: "9rem",
                   }}
@@ -235,7 +235,7 @@ export function SimulatePanel({
                     alignItems: "center",
                     gap: "0.3rem",
                     color: palette.textMuted,
-                    fontSize: "0.72rem",
+                    fontSize: "0.8rem",
                   }}
                 >
                   <input
@@ -269,7 +269,7 @@ export function SimulatePanel({
             display: "flex",
             gap: "0.4rem",
             color: palette.textMuted,
-            fontSize: "0.78rem",
+            fontSize: "0.85rem",
           }}
         >
           <span aria-hidden>↳</span>
@@ -480,7 +480,7 @@ function FieldWidget({
 }) {
   if (input.blank) {
     return (
-      <span style={{ flex: 1, color: palette.textMuted, fontSize: "0.8rem" }}>
+      <span style={{ flex: 1, color: palette.textMuted, fontSize: "0.85rem" }}>
         {t().ui.simulate.nullField}
       </span>
     );
@@ -493,7 +493,7 @@ function FieldWidget({
           display: "flex",
           alignItems: "center",
           gap: "0.35rem",
-          fontSize: "0.82rem",
+          fontSize: "0.88rem",
         }}
       >
         <input
@@ -560,13 +560,13 @@ function ResultBar({
   children?: ReactNode;
 }) {
   const label = resultLabel(outcome);
-  let led = "led--ok";
+  let lamp = "lamp--ok";
   let color: string = palette.text;
   if (outcome.kind === "unsupported" || outcome.kind === "invalid") {
-    led = "led--warn";
+    lamp = "lamp--warn";
     color = palette.textMuted;
   } else if (outcome.kind === "error") {
-    led = "led--err";
+    lamp = "lamp--err";
     color = palette.danger;
   }
 
@@ -580,15 +580,17 @@ function ResultBar({
         gap: "0.65rem",
       }}
     >
-      <span className="microcopy">{t().ui.simulate.resultLabel}</span>
-      <span className={`led ${led}`} aria-hidden />
+      <span style={{ color: palette.textMuted, fontWeight: 600 }}>
+        {t().ui.simulate.resultLabel}
+      </span>
+      <span className={`lamp ${lamp}`} aria-hidden />
       {/* Keyed so a changed result re-triggers the readout-in flash. */}
       <span
         key={label}
         className="readout"
         style={{
           fontFamily: font.mono,
-          fontSize: "1rem",
+          fontSize: "1.25rem",
           fontWeight: 600,
           color,
           overflowWrap: "anywhere",
@@ -614,9 +616,9 @@ const inputStyle = {
   minWidth: "6rem",
   background: palette.well,
   color: palette.text,
-  border: `1px solid ${palette.border}`,
-  borderRadius: "8px",
+  border: `1.5px solid ${palette.border}`,
+  borderRadius: "4px",
   padding: "0.3rem 0.55rem",
   fontFamily: font.mono,
-  fontSize: "0.82rem",
+  fontSize: "0.85rem",
 } as const;

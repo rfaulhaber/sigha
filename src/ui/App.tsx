@@ -141,61 +141,35 @@ export function App() {
   const context = getContext(contextId);
 
   return (
-    <main className="shell">
-      <header
-        className="nameplate rise rise-1"
-        style={{ marginBottom: "2rem" }}
-      >
-        <h1>{product.name}</h1>
-        <p
-          style={{
-            marginTop: "0.75rem",
-            color: palette.textMuted,
-            fontSize: "0.88rem",
-            maxWidth: "36rem",
-          }}
-        >
-          {t().copy.tagline}
-        </p>
+    <>
+      <header className="bar">
+        <div className="bar__inner">
+          <div className="bar__brand">
+            <h1>{product.name}</h1>
+            <p className="bar__tagline">{t().copy.tagline}</p>
+          </div>
+          <div className="bar__controls">
+            <ContextPicker contextId={contextId} onChange={setContextId} />
+            <InsertFunctionPicker
+              contextId={contextId}
+              onInsert={(template) =>
+                editorRef.current?.insertSnippet(template)
+              }
+            />
+            <button
+              type="button"
+              className="btn"
+              onClick={() => editorRef.current?.format()}
+              title={t().ui.toolbar.formatTitle}
+            >
+              {t().ui.toolbar.format}
+            </button>
+            <ModeSwitch {...themeControl} />
+          </div>
+        </div>
       </header>
 
-      <div
-        className="rise rise-2"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "0.6rem",
-          flexWrap: "wrap",
-          marginBottom: "0.85rem",
-        }}
-      >
-        <ContextPicker contextId={contextId} onChange={setContextId} />
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "0.6rem",
-            minWidth: 0,
-          }}
-        >
-          <InsertFunctionPicker
-            contextId={contextId}
-            onInsert={(template) => editorRef.current?.insertSnippet(template)}
-          />
-          <button
-            type="button"
-            className="btn"
-            onClick={() => editorRef.current?.format()}
-            title={t().ui.toolbar.formatTitle}
-          >
-            {t().ui.toolbar.format}
-          </button>
-          <ModeSwitch {...themeControl} />
-        </div>
-      </div>
-
-      <div className="reticle rise rise-2">
+      <main className="shell">
         <FormulaEditor
           initialDoc={initialDoc}
           contextId={contextId}
@@ -203,24 +177,22 @@ export function App() {
           onChange={setSource}
           handleRef={editorRef}
         />
-      </div>
 
-      {context?.notes ? (
-        <p
-          style={{
-            marginTop: "0.7rem",
-            fontSize: "0.78rem",
-            color: palette.warning,
-            display: "flex",
-            gap: "0.45rem",
-          }}
-        >
-          <span aria-hidden>⚠</span>
-          {localizedContextNote(context.id, context.notes)}
-        </p>
-      ) : null}
+        {context?.notes ? (
+          <p
+            style={{
+              marginTop: "0.7rem",
+              fontSize: "0.85rem",
+              color: palette.warning,
+              display: "flex",
+              gap: "0.45rem",
+            }}
+          >
+            <span aria-hidden>⚠</span>
+            {localizedContextNote(context.id, context.notes)}
+          </p>
+        ) : null}
 
-      <div className="rise rise-3">
         {isBlankSource(source) ? null : (
           <Suspense fallback={null}>
             <SimulatePanel
@@ -256,81 +228,79 @@ export function App() {
           diagnostics={diagnostics}
           onApplyFix={(edits) => editorRef.current?.applyEdits(edits, source)}
         />
-      </div>
 
-      <section
-        className="rise rise-4"
-        aria-labelledby="about-label"
-        style={{ marginTop: "3rem" }}
-      >
-        <h2
-          id="about-label"
-          className="microcopy"
-          style={{ fontWeight: 600, marginBottom: "1.1rem" }}
-        >
-          {t().copy.about.label}
-        </h2>
-        <div
+        <section aria-labelledby="about-label" style={{ marginTop: "3rem" }}>
+          <h2
+            id="about-label"
+            style={{
+              fontSize: "1.1rem",
+              fontWeight: 700,
+              marginBottom: "1.1rem",
+            }}
+          >
+            {t().copy.about.label}
+          </h2>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(15rem, 1fr))",
+              gap: "1.5rem 2.25rem",
+            }}
+          >
+            {t().copy.about.sections.map((s) => (
+              <div key={s.heading}>
+                <h3
+                  style={{
+                    fontSize: "0.9rem",
+                    fontWeight: 600,
+                    marginBottom: "0.4rem",
+                  }}
+                >
+                  {s.heading}
+                </h3>
+                <p
+                  style={{
+                    fontSize: "0.85rem",
+                    lineHeight: 1.65,
+                    color: palette.textMuted,
+                  }}
+                >
+                  {s.body}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <footer
           style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(15rem, 1fr))",
-            gap: "1.5rem 2.25rem",
+            marginTop: "2.75rem",
+            paddingTop: "1.1rem",
+            borderTop: `1px solid ${palette.border}`,
+            fontSize: "0.78rem",
+            color: palette.textMuted,
           }}
         >
-          {t().copy.about.sections.map((s) => (
-            <div key={s.heading}>
-              <h3
-                style={{
-                  fontSize: "0.78rem",
-                  fontWeight: 600,
-                  marginBottom: "0.4rem",
-                }}
-              >
-                {s.heading}
-              </h3>
-              <p
-                style={{
-                  fontSize: "0.8rem",
-                  lineHeight: 1.65,
-                  color: palette.textMuted,
-                }}
-              >
-                {s.body}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <footer
-        className="rise rise-4"
-        style={{
-          marginTop: "2.75rem",
-          paddingTop: "1.1rem",
-          borderTop: `1px solid ${palette.border}`,
-          fontSize: "0.72rem",
-          color: palette.textMuted,
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "baseline",
-            gap: "1rem",
-            flexWrap: "wrap",
-          }}
-        >
-          <span>{t().copy.footer}</span>
-          <span style={{ display: "flex", gap: "1.1rem" }}>
-            <a href={product.repoUrl}>{t().ui.footer.sourceLink}</a>
-          </span>
-        </div>
-        <p style={{ margin: "0.65rem 0 0", fontSize: "0.66rem", opacity: 0.7 }}>
-          {t().copy.disclaimer}
-        </p>
-      </footer>
-    </main>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "baseline",
+              gap: "1rem",
+              flexWrap: "wrap",
+            }}
+          >
+            <span>{t().copy.footer}</span>
+            <span style={{ display: "flex", gap: "1.1rem" }}>
+              <a href={product.repoUrl}>{t().ui.footer.sourceLink}</a>
+            </span>
+          </div>
+          <p style={{ margin: "0.65rem 0 0", fontSize: "0.72rem" }}>
+            {t().copy.disclaimer}
+          </p>
+        </footer>
+      </main>
+    </>
   );
 }
 
@@ -350,7 +320,7 @@ function ContextPicker({ contextId, onChange }: ContextPickerProps) {
         maxWidth: "100%",
       }}
     >
-      <span className="microcopy">{t().ui.toolbar.contextLabel}</span>
+      <span style={{ fontWeight: 600 }}>{t().ui.toolbar.contextLabel}</span>
       {/* min-width: 0 lets the select shrink below its widest option on
           narrow viewports instead of forcing horizontal page scroll. */}
       <select
@@ -370,7 +340,7 @@ function ContextPicker({ contextId, onChange }: ContextPickerProps) {
   );
 }
 
-/** Filled / hollow / half — a dial position, matching the all-mono chrome. */
+/** Filled / hollow / half — a dial position. */
 const MODE_GLYPH: Record<ThemePreference, string> = {
   system: "◐",
   light: "○",
@@ -438,7 +408,7 @@ function ProblemsPanel({
             alignItems: "center",
             gap: "0.7rem",
             color: palette.textMuted,
-            fontSize: "0.72rem",
+            fontSize: "0.8rem",
           }}
         >
           {/* A lone fix's own button already covers it; bulk earns its place
@@ -464,15 +434,13 @@ function ProblemsPanel({
           style={{
             padding: "0.8rem 1rem",
             color: palette.textMuted,
-            fontSize: "0.85rem",
+            fontSize: "0.9rem",
             display: "flex",
             alignItems: "center",
-            gap: "0.5rem",
+            gap: "0.55rem",
           }}
         >
-          <span aria-hidden style={{ color: palette.accent }}>
-            ✓
-          </span>
+          <span aria-hidden className="lamp lamp--ok" />
           <span>{t().ui.problems.clean}</span>
         </p>
       ) : (
@@ -489,24 +457,21 @@ function ProblemsPanel({
                   gap: "0.7rem",
                   padding: "0.5rem 1rem",
                   borderTop: i === 0 ? "none" : `1px solid ${palette.border}`,
-                  fontSize: "0.84rem",
+                  fontSize: "0.9rem",
                 }}
               >
                 <span
                   aria-hidden
+                  className="lamp"
                   style={{
                     alignSelf: "center",
-                    width: "6px",
-                    height: "6px",
-                    borderRadius: "50%",
-                    flex: "none",
                     background: SEVERITY_COLOR[d.severity] ?? palette.text,
                   }}
                 />
                 <span
                   style={{
                     color: palette.textMuted,
-                    fontSize: "0.72rem",
+                    fontSize: "0.78rem",
                     whiteSpace: "nowrap",
                     minWidth: "2.4rem",
                   }}
@@ -523,7 +488,7 @@ function ProblemsPanel({
                       href={d.docsUrl}
                       target="_blank"
                       rel="noreferrer"
-                      style={{ fontSize: "0.72rem", marginLeft: "0.5rem" }}
+                      style={{ fontSize: "0.8rem", marginLeft: "0.5rem" }}
                     >
                       {t().ui.problems.docsLink}
                     </a>

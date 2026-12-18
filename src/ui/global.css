@@ -1,9 +1,10 @@
 /*
- * Global chrome for the "calibrated instrument" direction. Every color comes
- * from the --sfa-* custom properties that theme/theme.ts (the single branding
- * module) writes onto :root at boot, and rewrites when the light/dark mode
- * changes. No hex values here, and no per-mode rules: anything that has to
- * differ between the two lightings differs as a --sfa-fx-* value, not as a
+ * Global chrome for the "signal box" direction: ruled 1.5px frames on a flat
+ * field, panel names on small engraved plates, one filled button. Every color
+ * comes from the --sfa-* custom properties that theme/theme.ts (the single
+ * branding module) writes onto :root at boot, and rewrites when the light/dark
+ * mode changes. No hex values here, and no per-mode rules: anything that has
+ * to differ between the two lightings differs as a --sfa-fx-* value, not as a
  * second copy of the rule.
  */
 
@@ -41,52 +42,9 @@ body {
   text-rendering: optimizeLegibility;
   background: var(--sfa-bg);
   color: var(--sfa-text);
-  font-family: var(--sfa-font-mono);
+  font-family: var(--sfa-font-sans);
   font-size: 15px;
-  line-height: 1.55;
-}
-
-/* ---- Atmosphere: blueprint grid + phosphor glow + film grain ------------- */
-
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  --grid: color-mix(
-    in srgb,
-    var(--sfa-border) var(--sfa-fx-gridMix),
-    transparent
-  );
-  background:
-    radial-gradient(
-      900px 480px at 24% -10%,
-      color-mix(in srgb, var(--sfa-accent) var(--sfa-fx-washMix), transparent),
-      transparent 70%
-    ),
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size:
-    auto,
-    28px 28px,
-    28px 28px;
-  mask-image: radial-gradient(120% 100% at 50% 0%, black 25%, transparent 95%);
-}
-
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  opacity: var(--sfa-fx-grainOpacity);
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-#root {
-  position: relative;
-  z-index: 1;
+  line-height: 1.5;
 }
 
 /* ---- Base elements ------------------------------------------------------- */
@@ -118,6 +76,13 @@ a:hover {
   text-underline-offset: 3px;
 }
 
+/* The UA default for these is the generic `monospace`, which skips the
+   theme's code face. */
+code,
+pre {
+  font-family: var(--sfa-font-mono);
+}
+
 :focus-visible {
   outline: 2px solid color-mix(in srgb, var(--sfa-accent) 70%, transparent);
   outline-offset: 2px;
@@ -133,40 +98,62 @@ a:hover {
 .shell {
   max-width: 62rem;
   margin: 0 auto;
-  padding: 2.5rem 1.5rem 3rem;
+  padding: 1.75rem 1.5rem 3rem;
 }
 
-/* ---- Nameplate ----------------------------------------------------------- */
+/* ---- Header bar ---------------------------------------------------------- */
 
-.nameplate h1 {
-  font-family: var(--sfa-font-display);
-  font-weight: 400;
-  font-size: clamp(2.5rem, 6vw, 3.6rem);
-  line-height: 1.02;
-  letter-spacing: -0.01em;
+.bar {
+  background: var(--sfa-surface);
+  border-bottom: 1px solid var(--sfa-border);
 }
 
-.nameplate h1 em {
-  color: var(--sfa-accent);
+.bar__inner {
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: 0.9rem 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
 }
 
-.microcopy {
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
-  font-size: 0.68rem;
+.bar__brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 1rem;
+}
+
+.bar__brand h1 {
+  font-size: 1.625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.bar__tagline {
   color: var(--sfa-textMuted);
+  font-size: 0.88rem;
 }
 
-/* ---- Panels: instrument modules ------------------------------------------ */
+.bar__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-left: auto;
+  min-width: 0;
+}
+
+/* ---- Panels -------------------------------------------------------------- */
 
 .panel {
-  border: 1px solid var(--sfa-border);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--sfa-surface) 90%, transparent);
+  border: 1.5px solid var(--sfa-border);
+  border-radius: 4px;
+  background: var(--sfa-surface);
   overflow: hidden;
-  box-shadow:
-    inset 0 1px 0 var(--sfa-fx-panelBevel),
-    var(--sfa-fx-shadowPanel);
 }
 
 .panel__header {
@@ -174,57 +161,22 @@ a:hover {
   justify-content: space-between;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.55rem 1rem;
+  padding: 0.6rem 1rem;
   border-bottom: 1px solid var(--sfa-border);
 }
 
-.panel__label {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  font-size: 0.68rem;
-  font-weight: 600;
-  color: var(--sfa-textMuted);
-}
-
-.panel__label::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border: 1px solid color-mix(in srgb, var(--sfa-accent) 75%, transparent);
-  transform: rotate(45deg);
-}
-
-/* ---- Editor frame: reticle corner ticks ---------------------------------- */
-
-.reticle {
-  position: relative;
-}
-
-.reticle::after {
-  content: "";
-  position: absolute;
-  inset: -6px;
-  pointer-events: none;
-  opacity: 0.55;
-  --t: color-mix(in srgb, var(--sfa-accent) 80%, transparent);
-  background:
-    linear-gradient(var(--t), var(--t)) left 0 top 0 / 11px 1px,
-    linear-gradient(var(--t), var(--t)) left 0 top 0 / 1px 11px,
-    linear-gradient(var(--t), var(--t)) right 0 top 0 / 11px 1px,
-    linear-gradient(var(--t), var(--t)) right 0 top 0 / 1px 11px,
-    linear-gradient(var(--t), var(--t)) left 0 bottom 0 / 11px 1px,
-    linear-gradient(var(--t), var(--t)) left 0 bottom 0 / 1px 11px,
-    linear-gradient(var(--t), var(--t)) right 0 bottom 0 / 11px 1px,
-    linear-gradient(var(--t), var(--t)) right 0 bottom 0 / 1px 11px;
-  background-repeat: no-repeat;
-  transition: opacity 0.25s;
-}
-
-.reticle:focus-within::after {
-  opacity: 1;
+/* Panel names. The ring keeps the plate's edge visible where its fill is close
+   to the surface behind it. */
+.plate {
+  display: inline-block;
+  background: var(--sfa-plate);
+  color: var(--sfa-plateText);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  padding: 3px 10px 2px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--sfa-border);
 }
 
 /* ---- Controls ------------------------------------------------------------ */
@@ -233,30 +185,23 @@ a:hover {
   appearance: none;
   background: transparent;
   color: var(--sfa-text);
-  border: 1px solid var(--sfa-border);
-  border-radius: 8px;
-  padding: 0.3rem 0.75rem;
-  font-family: var(--sfa-font-mono);
-  font-size: 0.78rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
+  border: 1.5px solid var(--sfa-text);
+  border-radius: 4px;
+  padding: 0.3rem 0.8rem;
+  font-family: var(--sfa-font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   transition:
     border-color 0.15s,
     color 0.15s,
-    background 0.15s,
-    box-shadow 0.15s,
-    transform 0.15s;
+    background 0.15s;
 }
 
 .btn:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--sfa-accent) 55%, var(--sfa-border));
+  border-color: var(--sfa-accent);
   color: var(--sfa-accent);
-}
-
-.btn:active:not(:disabled) {
-  transform: translateY(1px);
 }
 
 .btn:disabled {
@@ -264,29 +209,30 @@ a:hover {
   cursor: not-allowed;
 }
 
+/* The page's one filled button. The casing outlines it in ink on paper, where
+   the route yellow alone would wash out, and matches the surface in the dark
+   lighting, where it is not wanted. */
 .btn--primary {
-  background: var(--sfa-accent);
-  border-color: transparent;
+  background: var(--sfa-route);
+  border-color: var(--sfa-casing);
   color: var(--sfa-accentText);
-  font-weight: 700;
 }
 
 .btn--primary:hover:not(:disabled) {
   background: var(--sfa-fx-accentHover);
+  border-color: var(--sfa-casing);
   color: var(--sfa-accentText);
-  box-shadow: 0 0 18px
-    color-mix(in srgb, var(--sfa-accent) var(--sfa-fx-glowMix), transparent);
 }
 
 .select {
   appearance: none;
-  background: color-mix(in srgb, var(--sfa-well) 70%, transparent);
+  background: var(--sfa-well);
   color: var(--sfa-text);
-  border: 1px solid var(--sfa-border);
-  border-radius: 8px;
+  border: 1.5px solid var(--sfa-border);
+  border-radius: 4px;
   padding: 0.3rem 1.5rem 0.3rem 0.6rem;
-  font-family: var(--sfa-font-mono);
-  font-size: 0.8rem;
+  font-family: var(--sfa-font-sans);
+  font-size: 0.875rem;
   cursor: pointer;
   background-image:
     linear-gradient(45deg, transparent 50%, var(--sfa-textMuted) 50%),
@@ -302,18 +248,15 @@ a:hover {
 }
 
 .select:hover {
-  border-color: color-mix(in srgb, var(--sfa-accent) 45%, var(--sfa-border));
+  border-color: color-mix(in srgb, var(--sfa-accent) 55%, var(--sfa-border));
 }
 
-/* Mode switch: a labelled bench toggle, not a decorative sun/moon. The state
-   is spelled out because "Auto" is not inferable from an icon. */
+/* Mode switch: a labelled toggle, not a decorative sun/moon. The state is
+   spelled out because "Auto" is not inferable from an icon. */
 .mode-switch {
   display: inline-flex;
   align-items: center;
   gap: 0.42rem;
-  text-transform: uppercase;
-  letter-spacing: 0.11em;
-  font-size: 0.66rem;
 }
 
 .mode-switch__glyph {
@@ -323,9 +266,9 @@ a:hover {
 }
 
 .chip {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   border: 1px solid var(--sfa-border);
-  border-radius: 999px;
+  border-radius: 3px;
   padding: 0.02rem 0.45rem;
   color: var(--sfa-textMuted);
   white-space: nowrap;
@@ -333,36 +276,23 @@ a:hover {
 
 /* ---- Result readout ------------------------------------------------------ */
 
-.led {
-  width: 8px;
-  height: 8px;
+.lamp {
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   flex: none;
 }
 
-.led--ok {
-  background: var(--sfa-accent);
-  box-shadow: 0 0 8px
-    color-mix(in srgb, var(--sfa-accent) var(--sfa-fx-glowMix), transparent);
-  animation: led-breathe 2.6s ease-in-out infinite;
+.lamp--ok {
+  background: var(--sfa-ok);
 }
 
-.led--err {
+.lamp--err {
   background: var(--sfa-danger);
-  box-shadow: 0 0 8px
-    color-mix(in srgb, var(--sfa-danger) var(--sfa-fx-glowMix), transparent);
 }
 
-.led--warn {
+.lamp--warn {
   background: var(--sfa-warning);
-  box-shadow: 0 0 8px
-    color-mix(in srgb, var(--sfa-warning) var(--sfa-fx-glowMix), transparent);
-}
-
-@keyframes led-breathe {
-  50% {
-    box-shadow: 0 0 3px color-mix(in srgb, var(--sfa-accent) 40%, transparent);
-  }
 }
 
 .readout {
@@ -409,44 +339,8 @@ a:hover {
   color: var(--sfa-accent);
 }
 
-/* ---- Page-load choreography ---------------------------------------------- */
-
-.rise {
-  opacity: 0;
-  animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.rise-1 {
-  animation-delay: 0.05s;
-}
-
-.rise-2 {
-  animation-delay: 0.14s;
-}
-
-.rise-3 {
-  animation-delay: 0.23s;
-}
-
-.rise-4 {
-  animation-delay: 0.32s;
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .rise,
-  .readout,
-  .led--ok {
+  .readout {
     animation: none;
     opacity: 1;
   }

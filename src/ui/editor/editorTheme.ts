@@ -10,9 +10,9 @@ import {
 
 /**
  * CodeMirror theme derived from the central branding palette (theme/theme.ts).
- * The editor is the page's centerpiece "instrument screen": it sits on the
- * deepest background layer (palette.well) inside the reticle frame, and its
- * tooltips/completions carry the same panel chrome as the rest of the UI.
+ * The editor is the page's centerpiece: it sits on the deepest background
+ * layer (palette.well) inside a ruled frame, and its tooltips/completions
+ * carry the same panel chrome as the rest of the UI.
  *
  * Every color here is a `var(--sfa-*)` reference, so switching light/dark is a
  * variable rewrite on :root that repaints the editor with no reconfiguration.
@@ -34,8 +34,8 @@ function makeEditorTheme(mode: ThemeMode) {
       },
       "&.cm-editor": {
         backgroundColor: palette.well,
-        borderRadius: "12px",
-        border: `1px solid ${palette.border}`,
+        borderRadius: "4px",
+        border: `1.5px solid ${palette.border}`,
       },
       ".cm-content": {
         fontFamily: theme.font.mono,
@@ -86,8 +86,8 @@ function makeEditorTheme(mode: ThemeMode) {
       ".cm-tooltip": {
         backgroundColor: palette.surface,
         color: palette.text,
-        border: `1px solid ${palette.border}`,
-        borderRadius: "8px",
+        border: `1.5px solid ${palette.border}`,
+        borderRadius: "4px",
         boxShadow: effect.shadowPopover,
         overflow: "hidden",
       },
@@ -115,13 +115,13 @@ function makeEditorTheme(mode: ThemeMode) {
         marginLeft: "0.6em",
       },
       ".cm-tooltip.cm-completionInfo": {
-        fontFamily: theme.font.mono,
+        fontFamily: theme.font.sans,
         fontSize: "12px",
         padding: "6px 10px",
         maxWidth: "320px",
       },
       ".cm-diagnostic": {
-        fontFamily: theme.font.mono,
+        fontFamily: theme.font.sans,
         fontSize: "12.5px",
         padding: "5px 8px 5px 10px",
       },

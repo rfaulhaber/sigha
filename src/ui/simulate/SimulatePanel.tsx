@@ -1,11 +1,9 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { assertNever, type Expr } from "../../syntax/index.ts";
+import type { Expr } from "../../syntax/index.ts";
 import { extractFields } from "../../features/index.ts";
 import type { PermalinkField } from "../../features/permalink.ts";
 import {
   evaluateFormula,
-  isError,
-  materialize,
   UnsupportedError,
   type BlankMode,
   type EvalResult,
@@ -19,10 +17,9 @@ import {
   buildFieldValue,
   classifyResult,
   FIELD_TYPES,
-  renderResult,
   type ResultOutcome,
 } from "./fieldValue.ts";
-import { snippetOf } from "./snippet.ts";
+import { StepsSection } from "./StepsSection.tsx";
 
 /**
  * The simulation's evaluation outcome: a typed discriminant carried alongside
@@ -169,7 +166,7 @@ export function SimulatePanel({
               alignItems: "center",
               gap: "0.45rem",
               color: palette.textMuted,
-              fontSize: "0.75rem",
+              fontSize: "0.82rem",
             }}
           >
             {t().ui.simulate.blankFieldsAs}
@@ -190,7 +187,7 @@ export function SimulatePanel({
           style={{
             padding: "0.7rem 1rem",
             color: palette.textMuted,
-            fontSize: "0.82rem",
+            fontSize: "0.9rem",
           }}
         >
           {t().ui.simulate.noFields}
@@ -203,7 +200,7 @@ export function SimulatePanel({
               <div key={f.name} className="row-hover" style={rowStyle}>
                 <code
                   style={{
-                    fontSize: "0.82rem",
+                    fontSize: "0.85rem",
                     color: syntax.field,
                     minWidth: "9rem",
                   }}
@@ -235,7 +232,7 @@ export function SimulatePanel({
                     alignItems: "center",
                     gap: "0.3rem",
                     color: palette.textMuted,
-                    fontSize: "0.72rem",
+                    fontSize: "0.8rem",
                   }}
                 >
                   <input
@@ -269,7 +266,7 @@ export function SimulatePanel({
             display: "flex",
             gap: "0.4rem",
             color: palette.textMuted,
-            fontSize: "0.78rem",
+            fontSize: "0.85rem",
           }}
         >
           <span aria-hidden>↳</span>
@@ -283,155 +280,6 @@ export function SimulatePanel({
         <StepsSection ast={ast} source={source} trace={outcome.trace} />
       ) : null}
     </Panel>
-  );
-}
-
-/** Rows a Steps trace should render for `node`, at `depth`, appended to `out`. */
-function collectTraceRows(
-  node: Expr,
-  depth: number,
-  trace: ReadonlyMap<Expr, EvalResult>,
-  out: { node: Expr; depth: number }[],
-): void {
-  switch (node.kind) {
-    // Transparent: formatting, not evaluation — recurse without a row of its own.
-    case "Paren":
-      collectTraceRows(node.expr, depth, trace, out);
-      return;
-    // A literal's value is its source text; a row would just repeat it.
-    case "NumberLit":
-    case "StringLit":
-    case "BooleanLit":
-    case "NullLit":
-      return;
-    // An unparseable region is only worth a row if it was actually reached —
-    // otherwise it is redundant with the syntax errors that already blocked
-    // simulation, or with the branch that skipped over it.
-    case "ErrorNode":
-      if (trace.has(node)) {
-        out.push({ node, depth });
-      }
-      return;
-    case "FieldRef":
-      out.push({ node, depth });
-      return;
-    case "UnaryOp":
-      out.push({ node, depth });
-      collectTraceRows(node.operand, depth + 1, trace, out);
-      return;
-    case "BinaryOp":
-      out.push({ node, depth });
-      collectTraceRows(node.left, depth + 1, trace, out);
-      collectTraceRows(node.right, depth + 1, trace, out);
-      return;
-    case "FunctionCall":
-      out.push({ node, depth });
-      for (const arg of node.args) {
-        collectTraceRows(arg, depth + 1, trace, out);
-      }
-      return;
-    default:
-      return assertNever(node);
-  }
-}
-
-/** A traced value at the same display scale as the result readout. */
-function renderTracedValue(result: EvalResult): string {
-  return renderResult(isError(result) ? result : materialize(result));
-}
-
-/**
- * Row color: muted for a skipped node, danger for #Error!, else normal. A
- * skipped row dims through color alone — stacking a row-wide `opacity` on
- * top of an already-muted value would compound past the light palette's
- * documented 4.5:1 floor (theme.ts), so the snippet and the value always
- * share this one color, never opacity.
- */
-function stepColor(result: EvalResult | undefined): string {
-  if (result === undefined) {
-    return palette.textMuted;
-  }
-  return isError(result) ? palette.danger : palette.text;
-}
-
-/**
- * The formula's evaluation as an expandable tree, echoing the sub-expression
- * trace hook (EvalEnv.trace): every evaluated function call, operator, and
- * field reference alongside its value, with short-circuited branches shown as
- * not evaluated rather than silently missing. Collapsed by default — a
- * debugger detail, not the headline. Hidden entirely when the tree has
- * nothing to show (e.g. the formula is a bare literal).
- */
-function StepsSection({
-  ast,
-  source,
-  trace,
-}: {
-  ast: Expr;
-  source: string;
-  trace: ReadonlyMap<Expr, EvalResult>;
-}) {
-  // Rows mount only once opened: a formula's value can repeat verbatim
-  // inside its own trace (e.g. a formula that's just "Amount + 1"), and a
-  // closed <details> only hides its body visually — its children stay in the
-  // DOM, which would give the result readout's own text a duplicate match.
-  const [open, setOpen] = useState(false);
-  const rows: { node: Expr; depth: number }[] = [];
-  collectTraceRows(ast, 0, trace, rows);
-  if (rows.length === 0) {
-    return null;
-  }
-  return (
-    <details
-      className="steps"
-      open={open}
-      onToggle={(e) => setOpen(e.currentTarget.open)}
-    >
-      <summary className="steps__summary">{t().ui.simulate.stepsLabel}</summary>
-      <div>
-        {open
-          ? rows.map(({ node, depth }) => {
-              const result = trace.get(node);
-              const skipped = result === undefined;
-              return (
-                <div
-                  key={`${node.span.start}:${node.span.end}`}
-                  className="row-hover"
-                  style={{
-                    display: "flex",
-                    alignItems: "baseline",
-                    justifyContent: "space-between",
-                    gap: "0.8rem",
-                    padding: "0.32rem 1rem",
-                    paddingLeft: `${1 + depth * 0.9}rem`,
-                    fontSize: "0.8rem",
-                  }}
-                >
-                  <code
-                    style={{
-                      overflowWrap: "anywhere",
-                      color: skipped ? palette.textMuted : palette.text,
-                    }}
-                  >
-                    {snippetOf(source, node.span)}
-                  </code>
-                  <span
-                    style={{
-                      flex: "none",
-                      fontFamily: font.mono,
-                      color: stepColor(result),
-                    }}
-                  >
-                    {skipped
-                      ? t().ui.simulate.stepsNotEvaluated
-                      : renderTracedValue(result)}
-                  </span>
-                </div>
-              );
-            })
-          : null}
-      </div>
-    </details>
   );
 }
 
@@ -480,7 +328,7 @@ function FieldWidget({
 }) {
   if (input.blank) {
     return (
-      <span style={{ flex: 1, color: palette.textMuted, fontSize: "0.8rem" }}>
+      <span style={{ flex: 1, color: palette.textMuted, fontSize: "0.85rem" }}>
         {t().ui.simulate.nullField}
       </span>
     );
@@ -493,7 +341,7 @@ function FieldWidget({
           display: "flex",
           alignItems: "center",
           gap: "0.35rem",
-          fontSize: "0.82rem",
+          fontSize: "0.88rem",
         }}
       >
         <input
@@ -560,13 +408,13 @@ function ResultBar({
   children?: ReactNode;
 }) {
   const label = resultLabel(outcome);
-  let led = "led--ok";
+  let lamp = "lamp--ok";
   let color: string = palette.text;
   if (outcome.kind === "unsupported" || outcome.kind === "invalid") {
-    led = "led--warn";
+    lamp = "lamp--warn";
     color = palette.textMuted;
   } else if (outcome.kind === "error") {
-    led = "led--err";
+    lamp = "lamp--err";
     color = palette.danger;
   }
 
@@ -580,15 +428,17 @@ function ResultBar({
         gap: "0.65rem",
       }}
     >
-      <span className="microcopy">{t().ui.simulate.resultLabel}</span>
-      <span className={`led ${led}`} aria-hidden />
+      <span style={{ color: palette.textMuted, fontWeight: 600 }}>
+        {t().ui.simulate.resultLabel}
+      </span>
+      <span className={`lamp ${lamp}`} aria-hidden />
       {/* Keyed so a changed result re-triggers the readout-in flash. */}
       <span
         key={label}
         className="readout"
         style={{
           fontFamily: font.mono,
-          fontSize: "1rem",
+          fontSize: "1.25rem",
           fontWeight: 600,
           color,
           overflowWrap: "anywhere",
@@ -614,9 +464,9 @@ const inputStyle = {
   minWidth: "6rem",
   background: palette.well,
   color: palette.text,
-  border: `1px solid ${palette.border}`,
-  borderRadius: "8px",
+  border: `1.5px solid ${palette.border}`,
+  borderRadius: "4px",
   padding: "0.3rem 0.55rem",
   fontFamily: font.mono,
-  fontSize: "0.82rem",
+  fontSize: "0.85rem",
 } as const;

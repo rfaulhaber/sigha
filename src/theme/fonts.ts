@@ -7,6 +7,5 @@
  * and the package.json dependency — everything else resolves through
  * `--sfa-font-*` custom properties.
  */
-import "@fontsource/instrument-serif/400.css";
-import "@fontsource/instrument-serif/400-italic.css";
-import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/overpass";
+import "@fontsource-variable/overpass-mono";

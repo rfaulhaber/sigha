@@ -9,9 +9,9 @@ interface PanelProps {
 }
 
 /**
- * Instrument-module chrome shared by every stacked panel (Simulate, Simplify,
- * Problems): hairline frame, labeled header, right-hand control slot. Visuals
- * live in global.css under `.panel*`.
+ * Chrome shared by every stacked panel (Simulate, Simplify, Problems): ruled
+ * frame, a header carrying the panel's name on a plate, and a right-hand
+ * control slot. Visuals live in global.css under `.panel*` and `.plate`.
  */
 export function Panel({ label, right, className, children }: PanelProps) {
   return (
@@ -20,7 +20,7 @@ export function Panel({ label, right, className, children }: PanelProps) {
       style={{ marginTop: "1.25rem" }}
     >
       <header className="panel__header">
-        <span className="panel__label">{label}</span>
+        <h2 className="plate">{label}</h2>
         {right}
       </header>
       {children}

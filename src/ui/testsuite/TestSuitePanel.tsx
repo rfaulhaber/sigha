@@ -116,7 +116,7 @@ export function TestSuitePanel({
                 alignItems: "center",
                 gap: "0.45rem",
                 color: palette.textMuted,
-                fontSize: "0.75rem",
+                fontSize: "0.82rem",
               }}
             >
               {t().ui.testSuite.blankFieldsAs}
@@ -140,7 +140,7 @@ export function TestSuitePanel({
           style={{
             padding: "0.7rem 1rem",
             color: palette.textMuted,
-            fontSize: "0.82rem",
+            fontSize: "0.9rem",
           }}
         >
           {t().ui.testSuite.empty}
@@ -160,7 +160,7 @@ export function TestSuitePanel({
                       }}
                     >
                       <code
-                        style={{ color: syntax.field, fontSize: "0.78rem" }}
+                        style={{ color: syntax.field, fontSize: "0.82rem" }}
                       >
                         {f.name}
                       </code>
@@ -300,7 +300,7 @@ function TestCellInput({
           alignItems: "center",
           gap: "0.2rem",
           color: palette.textMuted,
-          fontSize: "0.66rem",
+          fontSize: "0.75rem",
           whiteSpace: "nowrap",
         }}
       >
@@ -326,7 +326,7 @@ function TestCellValue({
 }) {
   if (cell.blank) {
     return (
-      <span style={{ color: palette.textMuted, fontSize: "0.78rem" }}>
+      <span style={{ color: palette.textMuted, fontSize: "0.85rem" }}>
         {t().ui.testSuite.nullField}
       </span>
     );
@@ -396,12 +396,16 @@ function ResultCell({ outcome }: { outcome: Outcome }) {
   switch (outcome.kind) {
     case "pass":
       return (
-        <Readout led="led--ok" color={palette.text} text={outcome.actualText} />
+        <Readout
+          lamp="lamp--ok"
+          color={palette.text}
+          text={outcome.actualText}
+        />
       );
     case "fail":
       return (
         <Readout
-          led="led--err"
+          lamp="lamp--err"
           color={palette.danger}
           text={outcome.actualText}
         />
@@ -409,7 +413,7 @@ function ResultCell({ outcome }: { outcome: Outcome }) {
     case "incomplete":
       return (
         <Readout
-          led="led--warn"
+          lamp="lamp--warn"
           color={palette.textMuted}
           text={outcome.actualText}
         >
@@ -419,7 +423,7 @@ function ResultCell({ outcome }: { outcome: Outcome }) {
     case "badExpected":
       return (
         <Readout
-          led="led--warn"
+          lamp="lamp--warn"
           color={palette.textMuted}
           text={outcome.actualText}
         >
@@ -429,7 +433,7 @@ function ResultCell({ outcome }: { outcome: Outcome }) {
     case "unsupported":
       return (
         <Readout
-          led="led--warn"
+          lamp="lamp--warn"
           color={palette.textMuted}
           text={t().ui.testSuite.cannotSimulate(outcome.functionName)}
         />
@@ -437,7 +441,7 @@ function ResultCell({ outcome }: { outcome: Outcome }) {
     case "invalid":
       return (
         <Readout
-          led="led--warn"
+          lamp="lamp--warn"
           color={palette.textMuted}
           text={t().ui.testSuite.invalidFormula}
         />
@@ -448,12 +452,12 @@ function ResultCell({ outcome }: { outcome: Outcome }) {
 }
 
 function Readout({
-  led,
+  lamp,
   color,
   text,
   children,
 }: {
-  led: string;
+  lamp: string;
   color: string;
   text: string;
   children?: ReactNode;
@@ -467,7 +471,7 @@ function Readout({
         flexWrap: "wrap",
       }}
     >
-      <span className={`led ${led}`} aria-hidden />
+      <span className={`lamp ${lamp}`} aria-hidden />
       <span
         style={{
           fontFamily: font.mono,
@@ -492,9 +496,7 @@ const tableStyle = {
 const thStyle = {
   textAlign: "left",
   fontWeight: 600,
-  fontSize: "0.68rem",
-  textTransform: "uppercase",
-  letterSpacing: "0.08em",
+  fontSize: "0.82rem",
   color: palette.textMuted,
   padding: "0.5rem 0.75rem",
   borderBottom: `1px solid ${palette.border}`,
@@ -511,20 +513,20 @@ const cellInputStyle = {
   width: "6.5rem",
   background: palette.well,
   color: palette.text,
-  border: `1px solid ${palette.border}`,
-  borderRadius: "8px",
+  border: `1.5px solid ${palette.border}`,
+  borderRadius: "4px",
   padding: "0.25rem 0.5rem",
   fontFamily: font.mono,
-  fontSize: "0.8rem",
+  fontSize: "0.82rem",
 } as const;
 
 const columnTypeSelectStyle = {
-  fontSize: "0.68rem",
+  fontSize: "0.75rem",
   padding: "0.15rem 1.3rem 0.15rem 0.4rem",
 } as const;
 
 const removeButtonStyle = {
   padding: "0.2rem 0.5rem",
-  fontSize: "0.7rem",
+  fontSize: "0.75rem",
   lineHeight: 1,
 } as const;

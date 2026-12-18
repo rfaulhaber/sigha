@@ -323,13 +323,13 @@ pre {
   background: color-mix(in srgb, var(--sfa-text) 3.5%, transparent);
 }
 
-/* ---- Steps: sub-expression trace ------------------------------------------ */
+/* ---- Route: the evaluation path as a railway line ------------------------- */
 
-.steps {
+.route {
   border-top: 1px solid var(--sfa-border);
 }
 
-.steps__summary {
+.route__summary {
   cursor: pointer;
   padding: 0.55rem 1rem;
   font-size: 0.68rem;
@@ -339,12 +339,166 @@ pre {
   transition: color 0.15s;
 }
 
-.steps__summary:hover {
+.route__summary:hover {
   color: var(--sfa-accent);
 }
 
-.steps__summary::marker {
+.route__summary::marker {
   color: var(--sfa-accent);
+}
+
+/* About fifteen rows, then the list scrolls on its own. */
+.route__scroll {
+  max-height: calc(15 * 2.125rem);
+  overflow-y: auto;
+  padding: 0.25rem 0 0.5rem;
+}
+
+.route__row {
+  display: grid;
+  align-items: center;
+  column-gap: 0.75rem;
+  min-height: 2.125rem;
+  padding-right: 1rem;
+  font-family: var(--sfa-font-mono);
+  font-size: 0.84rem;
+}
+
+/* The rail cell stretches with the row, so segments sized in percent follow a
+   snippet that wraps onto several lines. */
+.route__rail {
+  position: relative;
+  align-self: stretch;
+}
+
+.route__seg {
+  position: absolute;
+}
+
+.route__seg--top {
+  top: 0;
+  height: 50%;
+}
+
+.route__seg--bottom {
+  top: 50%;
+  height: 50%;
+}
+
+.route__seg--full {
+  top: 0;
+  height: 100%;
+}
+
+.route__seg--stub {
+  top: 50%;
+}
+
+/* Lit track is 4px of route color cased 1px either side; the casing is the
+   surface color in dark mode, so it only shows where the theme wants an
+   outline. Unlit track is thinner and dashed. The offsets center each line on
+   its rail. */
+.route__seg--v {
+  width: 0;
+}
+
+.route__seg--h {
+  height: 0;
+}
+
+.route__seg--v.route__seg--lit {
+  margin-left: -2px;
+  border-left: 4px solid var(--sfa-route);
+  box-shadow:
+    -1px 0 0 var(--sfa-casing),
+    1px 0 0 var(--sfa-casing);
+}
+
+.route__seg--v.route__seg--off {
+  margin-left: -1.5px;
+  border-left: 3px dashed var(--sfa-off);
+}
+
+.route__seg--h.route__seg--lit {
+  margin-top: -2px;
+  border-top: 4px solid var(--sfa-route);
+  box-shadow:
+    0 -1px 0 var(--sfa-casing),
+    0 1px 0 var(--sfa-casing);
+}
+
+.route__seg--h.route__seg--off {
+  margin-top: -1.5px;
+  border-top: 3px dashed var(--sfa-off);
+}
+
+.route__dot {
+  position: absolute;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--sfa-text);
+}
+
+.route__dot--error {
+  background: var(--sfa-danger);
+}
+
+.route__dot--skipped {
+  background: var(--sfa-surface);
+  border: 2px solid var(--sfa-off);
+}
+
+/* A junction is where the route passed a branch it did not take. */
+.route__dot--junction {
+  width: 14px;
+  height: 14px;
+  background: var(--sfa-surface);
+  border: 2.5px solid var(--sfa-text);
+}
+
+.route__dot--junction.route__dot--error {
+  border-color: var(--sfa-danger);
+}
+
+.route__text {
+  overflow-wrap: anywhere;
+}
+
+.route__value {
+  max-width: 24rem;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* A skipped row dims through color alone: stacking a row-wide `opacity` on an
+   already-muted value would compound past the light palette's 4.5:1 floor
+   (theme.ts), so the snippet and the value share this one color. */
+.route__row--skipped .route__text,
+.route__row--skipped .route__value {
+  color: var(--sfa-textMuted);
+}
+
+.route__row--skipped .route__value {
+  font-style: italic;
+}
+
+.route__row--error .route__value {
+  color: var(--sfa-danger);
+}
+
+.route__row--junction .route__value {
+  font-weight: 600;
+}
+
+.route__toggle {
+  margin-left: 0.6rem;
+  padding: 0.05rem 0.5rem;
+  font-family: var(--sfa-font-sans);
+  font-style: normal;
+  font-weight: 500;
 }
 
 @media (prefers-reduced-motion: reduce) {
